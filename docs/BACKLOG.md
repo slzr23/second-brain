@@ -2,7 +2,7 @@
 
 Où en est le projet. Mis à jour à chaque livraison : ce qui est fait, ce qui attend une action de ma part, ce qui vient ensuite.
 
-Dernière mise à jour : 26 novembre 2026
+Dernière mise à jour : 6 décembre 2026
 
 ## 🙋 À faire de mon côté
 
@@ -29,21 +29,37 @@ Dernière mise à jour : 26 novembre 2026
 
 1. **Finance : catégories automatiques et tri par Claude.** *Code prêt le 20 novembre (fonction `classifyNow`, tri après la synchro du matin, cartes à glisser, catégorie modifiable d'un geste) ; en attente de la clé API Anthropic (`firebase functions:secrets:set ANTHROPIC_API_KEY`) pour être déployé.* Chaque dépense reçoit une catégorie déduite du marchand ou du libellé (Courses, Sorties, Transport, Logement et factures, Abonnements, Santé, Shopping, Loisirs et sport, Voyages, Autres), corrigeable d'un geste. Claude propose aussi la nécessité (essentiel, social, superflu) ; l'historique (~870) se trie carte par carte en glissant (inspiré du *Swipe deck* de bencho.dev). Urgent : la synchro bancaire n'a pas les catégories de la banque, 30 dépenses sur 47 de novembre sont à trier.
 
-2. **Sport : n'afficher que les 3 dernières activités**, avec un lien vers l'historique complet.
+2. **Finance : catégorie Loyer et « Il te reste » à vérifier.**
+   - Une catégorie *Loyer*, distincte de *Logement et factures*, qui reconnaît seule le virement mensuel au propriétaire (même bénéficiaire, même montant chaque mois).
+   - « Il te reste avant la paie » affichait un montant négatif le jour même de la paie : vérifier ce que l'app compte encore comme argent hors budget sur le compte, et le recalculer quand cet argent a été dépensé ou déplacé.
 
-3. **Pensées : catégories de notes et envies d'achat.**
+3. **Sport : n'afficher que les 3 dernières activités**, avec un lien vers l'historique complet.
+
+4. **Pensées : catégories de notes et envies d'achat.**
    - Types de notes, choisis depuis l'Action Button : *Idée*, *À faire*, *Réflexion* (note de fond) et *Envie d'achat*. *Proposition, à valider.*
    - Une envie d'achat précise son genre (livre, vêtement, tech, autre) et un prix, si connu. Elle rejoint une liste dans Finance, où Claude dit si c'est raisonnable maintenant compte tenu du budget du mois, ou s'il vaut mieux attendre.
 
-4. **Sport : compte rendu de Claude après chaque sortie**, et propositions d'ajustement des séances suivantes dans Google Agenda (stockées dans `proposals`, appliquées seulement si je valide).
+5. **Réorganiser les onglets.** *Proposition, à valider.* Garder Sport, Pensées et Finance, et ajouter un quatrième onglet *Apprendre* pour ce qu'on pratique chaque jour pour progresser : le code et la lecture d'abord, d'autres suivis plus tard (une langue, un cours). Le bouton + reste à part.
 
-5. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
+6. **Apprendre : un problème de code par jour, sans IA.** *Placement à valider (voir « Réorganiser les onglets »).*
+   - Suivi LeetCode / NeetCode : problèmes résolus chaque jour, série en cours, difficulté (facile, moyen, difficile), thème (tableaux, graphes, programmation dynamique…).
+   - Arrivée automatique : les problèmes résolus sur LeetCode sont lus chaque soir depuis le profil public (API non officielle) ; ceux de NeetCode sont des problèmes LeetCode, donc comptés aussi s'ils y sont soumis. Sinon, saisie par raccourci.
+   - Rappel le soir si rien n'est fait. Une case « fait sans IA », déclarée par moi à chaque problème.
 
-6. **Sport : le tableau de bord** : allures, zones cardiaques, tendances.
+7. **Apprendre : bibliothèque de lecture.** *Placement à valider.*
+   - Une fiche par livre (titre, auteur, couverture, nombre de pages), rangée en *À lire*, *En cours*, *Lu*. Les envies d'achat de livres (Pensées) rejoignent *À lire*.
+   - Raccourci « Lecture » : choisir le livre en cours, dire combien de pages lues ; l'app montre l'avancement, le rythme et une date de fin estimée.
+   - Compte rendu à la fin du livre, dicté ou écrit ; Claude peut aider à le structurer (idées clés, citations, ce que j'en retiens).
 
-7. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
+8. **Sport : compte rendu de Claude après chaque sortie**, et propositions d'ajustement des séances suivantes dans Google Agenda (stockées dans `proposals`, appliquées seulement si je valide).
 
-8. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
+9. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
+
+10. **Sport : le tableau de bord** : allures, zones cardiaques, tendances.
+
+11. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
+
+12. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
 
 ### Plus tard
 
