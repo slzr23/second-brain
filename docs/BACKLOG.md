@@ -2,7 +2,7 @@
 
 Où en est le projet. Mis à jour à chaque livraison : ce qui est fait, ce qui attend une action de ma part, ce qui vient ensuite.
 
-Dernière mise à jour : 6 décembre 2026
+Dernière mise à jour : 8 décembre 2026
 
 ## 🙋 À faire de mon côté
 
@@ -51,7 +51,13 @@ Dernière mise à jour : 6 décembre 2026
    - Raccourci « Lecture » : choisir le livre en cours, dire combien de pages lues ; l'app montre l'avancement, le rythme et une date de fin estimée.
    - Compte rendu à la fin du livre, dicté ou écrit ; Claude peut aider à le structurer (idées clés, citations, ce que j'en retiens).
 
-8. **Sport : compte rendu de Claude après chaque sortie**, et propositions d'ajustement des séances suivantes dans Google Agenda (stockées dans `proposals`, appliquées seulement si je valide).
+8. **Sport : page d'analyse de chaque séance**, lisible en 2 minutes, comme un entraîneur. Cahier des charges complet : [docs/sport-analyse.md](sport-analyse.md).
+   - **Calculs** : statistiques de base et avancées (allure ajustée à la pente, foulée, coût cardiaque, facteur d'efficacité, dérive cardiaque, zones, charge, régularité, récupération cardiaque), contrôle qualité du GPS, de l'altitude et de la FC, score de respect de la séance prévue sur 10, comparaison avec la séance jumelle, ratio de charge aiguë/chronique, prédiction de chrono.
+   - **Page** : en-tête et score, « À retenir » juste après, résumé en 6 cartes, frise prévu/réalisé, séance jumelle, tableau des répétitions, graphiques synchronisés, carte, zones, contexte, ressenti en 10 secondes, données brutes.
+   - **Principe** : les chiffres sont calculés par le code, à partir des données, pour être exacts et testés ; Claude n'écrit que le verdict, les points forts, les points à corriger et la consigne pour la prochaine séance.
+   - **Données** : activité, tours, streams, segments et meilleurs efforts viennent de Strava (la routine du soir les lit déjà) ; sommeil et FC au repos viennent du raccourci « Santé du matin ». Body Battery et stress ne passent pas par Apple Santé : absents pour l'instant. La séance prévue vient du plan dans Google Agenda.
+   - **Profil athlète** (zones, records, allures, objectif, points de vigilance) dans un document privé de Firestore, modifiable dans l'app, jamais dans le dépôt.
+   - Ensuite, propositions d'ajustement des séances suivantes dans Google Agenda (stockées dans `proposals`, appliquées seulement si je valide).
 
 9. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
 
