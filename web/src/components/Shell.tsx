@@ -5,7 +5,7 @@ import { useData } from "../data/context";
 import { formatToday } from "../lib/format";
 import { RouteContext, useHashRoute, type TabId } from "../lib/route";
 import { Finance, financeTitle } from "../tabs/Finance";
-import { Sport } from "../tabs/Sport";
+import { Sport, useSportTitle } from "../tabs/Sport";
 import { Thoughts } from "../tabs/Thoughts";
 import { CaptureSheet } from "./CaptureSheet";
 import { ImportSheet } from "./ImportSheet";
@@ -49,7 +49,8 @@ export function Shell({ demo, accountAction }: { demo: boolean; accountAction?: 
   const pageKey = [route.tab, ...route.path].join("/");
   const collapsed = useCollapsed(titleRef, pageKey);
   const current = TABS.find((t) => t.id === route.tab)!;
-  const subTitle = route.path.length ? (current.title?.(route.path) ?? null) : null;
+  const sportTitle = useSportTitle(route.tab === "sport" ? route.path : []);
+  const subTitle = route.path.length ? (current.title?.(route.path) ?? sportTitle) : null;
   const title = subTitle ?? current.label;
 
   return (

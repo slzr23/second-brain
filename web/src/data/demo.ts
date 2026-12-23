@@ -1,4 +1,4 @@
-import type { Category, HealthDay, HydrationDay, Necessity, Activity, DreamReport, Entry, Holding, Transaction, WeekStats } from "./types";
+import type { Category, DreamReport, Entry, Holding, HydrationDay, Necessity, Transaction } from "./types";
 import { isoWeekId } from "../lib/week";
 
 /** Fake but plausible data, so the app can be shown without any personal data. */
@@ -10,89 +10,7 @@ const daysAgo = (days: number, hour = 12, minute = 0) => {
   return d;
 };
 
-export const demoActivities: Activity[] = [
-  {
-    id: "a1",
-    name: "Footing récup",
-    date: daysAgo(0, 7, 10),
-    distanceM: 8_120,
-    durationS: 2_870,
-    avgHr: 138,
-    sport: "Run",
-    elevationM: null,
-    maxHr: null,
-    relativeEffort: null,
-    paceSecKm: 353,
-    report: {
-      summary:
-        "Allure stable et FC bien contenue en Z2 : tu as bien récupéré du fractionné. Rien à changer pour la sortie longue de dimanche.",
-    },
-  },
-  {
-    id: "a2",
-    name: "Fractionné 6 × 1000",
-    date: daysAgo(2, 18, 30),
-    distanceM: 11_400,
-    durationS: 3_310,
-    avgHr: 162,
-    sport: "Run",
-    elevationM: null,
-    maxHr: null,
-    relativeEffort: null,
-    paceSecKm: 290,
-    report: {
-      summary:
-        "Les 4 premières répétitions sont régulières, les 2 dernières perdent 8 s et la FC passe en Z5. Je propose 5 × 1000 la semaine prochaine.",
-    },
-  },
-  {
-    id: "a3",
-    name: "Footing",
-    date: daysAgo(4, 7, 0),
-    distanceM: 9_000,
-    durationS: 3_060,
-    avgHr: 141,
-    sport: "Run",
-    elevationM: null,
-    maxHr: null,
-    relativeEffort: null,
-    paceSecKm: 340,
-    report: null,
-  },
-  {
-    id: "a4",
-    name: "Sortie longue",
-    date: daysAgo(6, 9, 30),
-    distanceM: 18_300,
-    durationS: 6_420,
-    avgHr: 146,
-    sport: "Run",
-    elevationM: null,
-    maxHr: null,
-    relativeEffort: null,
-    paceSecKm: 351,
-    report: null,
-  },
-];
-
-/** Same aggregate the backend will store in weeklyStats, computed from the demo runs. */
-function weekOf(activities: Activity[]): WeekStats {
-  const current = isoWeekId();
-  const runs = activities.filter((a) => isoWeekId(a.date) === current);
-  const byDayKm = [0, 0, 0, 0, 0, 0, 0];
-  for (const run of runs) byDayKm[(run.date.getDay() + 6) % 7] += run.distanceM / 1000;
-  return {
-    volumeKm: byDayKm.reduce((a, b) => a + b, 0),
-    goalKm: 40,
-    runs: runs.length,
-    durationS: runs.reduce((sum, r) => sum + r.durationS, 0),
-    avgRestHr: 49,
-    byDayKm,
-    timeInZones: [1_100, 4_900, 1_900, 1_050, 290],
-  };
-}
-
-export const demoWeek = weekOf(demoActivities);
+export { demoActivities, demoHealth, demoProfile, demoStreams, keepDemoStreams } from "./demoSport";
 
 export const demoEntries: Entry[] = [
   {
@@ -259,14 +177,4 @@ export const demoHoldings: Holding[] = [
 ];
 
 const dayKeyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-export const demoHealth: HealthDay[] = [430, 395, 462, 371, 448, 410, 502].map((asleepMin, i) => {
-  const end = daysAgo(i);
-  end.setHours(7, 10, 0, 0);
-  return {
-    day: dayKeyOf(end),
-    sleep: { start: new Date(end.getTime() - (asleepMin + 25) * 60_000), end, asleepMin, deepMin: Math.round(asleepMin * 0.16), remMin: Math.round(asleepMin * 0.22), coreMin: Math.round(asleepMin * 0.62), awakeMin: 15 },
-    restingHr: [52, 54, 51, 55, 53, 52, 50][i],
-  };
-});
-
 export const demoHydration: HydrationDay[] = [1250, 1900, 2200, 1500, 2050, 1700, 2400, 1600].map((ml, i) => ({ day: dayKeyOf(daysAgo(i)), ml }));

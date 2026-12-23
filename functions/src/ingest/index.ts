@@ -6,6 +6,7 @@ import { z } from "zod";
 import { formatMinutes, parseSleepLines, summarizeNight } from "../health/sleep";
 import { INGEST_TOKEN, OWNER_UID, SPORT_TOKEN } from "../lib/params";
 import { toActivityDoc } from "../sport/activities";
+import { withoutEmpty } from "../sport/detail";
 import { formatVolume } from "../lib/volume";
 import { localDateKey } from "../lib/week";
 import { buildRecord } from "./build";
@@ -78,7 +79,12 @@ export const ingest = onRequest({ secrets: [INGEST_TOKEN, SPORT_TOKEN], cors: fa
     }
     const batch = getFirestore().batch();
     // merge: a report Claude already wrote for an activity stays.
-    for (const { id, data } of docs) batch.set(user.collection("activities").doc(id), { ...data, importedAt: FieldValue.serverTimestamp() }, { merge: true });
+    // mergeFields rather than merge: a map such as the heart rate histogram is replaced, not mixed with the old one.
+    for (const { id, data, streams } of docs) {
+      const doc = { ...withoutEmpty(data), importedAt: FieldValue.serverTimestamp() };
+      batch.set(user.collection("activities").doc(id), doc, { mergeFields: Object.keys(doc) });
+      if (streams) batch.set(user.collection("activityStreams").doc(id), streams);
+    }
     await batch.commit();
     logger.info("ingest", { type: "activities", count: docs.length });
     res.status(201).json({ ok: true, count: docs.length, message: docs.length ? `${docs.length} activité${docs.length > 1 ? "s" : ""} enregistrée${docs.length > 1 ? "s" : ""}` : "Aucune nouvelle activité" });

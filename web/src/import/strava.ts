@@ -1,3 +1,4 @@
+import { readDetail, readStreams } from "../../../functions/src/sport/detail";
 import type { ImportedActivity } from "../data/types";
 
 /**
@@ -28,6 +29,10 @@ interface StravaActivity {
   tags?: string[];
   location?: string | null;
   description?: string | null;
+  temperatureC?: number | null;
+  /** Raw connector answers: laps and best efforts, then the curves. */
+  performance?: Record<string, unknown>;
+  streams?: Record<string, unknown>;
 }
 
 export const isStravaExport = (text: string) => /^\s*\{[\s\S]*"source"\s*:\s*"strava"/.test(text.slice(0, 200));
@@ -43,6 +48,8 @@ export function parseStrava(text: string): ImportedActivity[] {
     if (!a.id || !a.sport || Number.isNaN(date.getTime())) throw new Error(`Activité Strava illisible : ${JSON.stringify(a).slice(0, 80)}`);
     const distanceM = num(a.distanceM) ?? 0;
     const durationS = num(a.movingS) ?? num(a.elapsedS) ?? 0;
+    const detail = readDetail(a.performance, a.streams);
+    const streams = readStreams(a.streams);
     const round = (v: unknown) => (num(v) === null ? null : Math.round(num(v)!));
     return {
       id: `strava_${a.id}`,
@@ -54,8 +61,8 @@ export function parseStrava(text: string): ImportedActivity[] {
       durationS: Math.round(durationS),
       elapsedS: Math.round(num(a.elapsedS) ?? durationS),
       elevationM: round(a.elevationM),
-      avgHr: round(a.avgHr),
-      maxHr: round(a.maxHr),
+      avgHr: round(a.avgHr ?? a.performance?.average_heartrate),
+      maxHr: round(a.maxHr ?? a.performance?.max_heartrate),
       paceSecKm: distanceM > 0 ? Math.round(durationS / (distanceM / 1000)) : 0,
       relativeEffort: round(a.relativeEffort),
       // As Strava gives it: strides per minute for runs (double it for steps per minute).
@@ -64,6 +71,9 @@ export function parseStrava(text: string): ImportedActivity[] {
       tags: Array.isArray(a.tags) ? a.tags.filter((t) => typeof t === "string") : [],
       location: a.location ?? null,
       description: a.description?.trim() || null,
+      ...(num(a.temperatureC) !== null ? { temperatureC: Math.round(a.temperatureC!) } : {}),
+      ...(detail ?? {}),
+      ...(streams ? { streams } : {}),
     };
   });
 }

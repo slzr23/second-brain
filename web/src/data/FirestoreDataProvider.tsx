@@ -12,17 +12,19 @@ import {
   Timestamp,
   where,
   writeBatch,
+  getDoc,
   getDocs,
   updateDoc,
   type DocumentData,
 } from "firebase/firestore";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { httpsCallable } from "firebase/functions";
+import { withoutEmpty } from "../../../functions/src/sport/detail";
 import { db, functions } from "../lib/firebase";
 import { DataContext } from "./context";
 import { mergeHistory } from "../import/history";
 import type { DaySnapshot } from "../lib/finance";
-import { accountHoldingId, trackerFor, type Activity, type BankStatus, type DataSource, type DreamReport, type Entry, type HealthDay, type HydrationDay, type Holding, type HoldingInput, type Transaction, type WeekStats } from "./types";
+import { accountHoldingId, isRun, trackerFor, type Activity, type AthleteProfile, type BankStatus, type DataSource, type DreamReport, type Entry, type HealthDay, type HydrationDay, type Holding, type HoldingInput, type Streams, type Transaction, type WeekStats } from "./types";
 
 const toDate = (value: unknown) => (value instanceof Timestamp ? value.toDate() : new Date());
 
@@ -81,7 +83,21 @@ const mapActivity = (id: string, d: DocumentData): Activity => ({
   paceSecKm: d.paceSecKm ?? 0,
   relativeEffort: d.relativeEffort ?? null,
   report: d.report ?? null,
+  // Older imports hold one leg's count for runs.
+  cadence: d.cadence ? (isRun({ sport: d.sport ?? "Run" }) && d.cadence < 120 ? d.cadence * 2 : d.cadence) : null,
+  temperatureC: d.temperatureC ?? null,
+  tags: d.tags ?? [],
+  description: d.description ?? null,
+  location: d.location ?? null,
+  laps: d.laps ?? [],
+  best: d.best ?? {},
+  hrHist: d.hrHist ?? null,
+  driftPct: d.driftPct ?? null,
+  feeling: d.feeling ?? null,
+  strength: d.strength ?? null,
 });
+
+const mapProfile = (d: DocumentData): AthleteProfile => ({ maxHr: d.maxHr ?? null, restHr: d.restHr ?? null, goal: d.goal ?? null, records: d.records ?? {} });
 
 const mapBank = (d: DocumentData): BankStatus => ({
   aspsp: d.aspsp ?? "",
@@ -136,13 +152,15 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
   const transactions = useLiveCollection(uid, "transactions", "date", mapTransaction, 0, 120);
   const netWorthDays = useLiveCollection(uid, "netWorth", "day", mapSnapshot, 400);
   const hydration = useLiveCollection(uid, "hydration", "day", mapHydration, 31);
-  const health = useLiveCollection(uid, "health", "day", mapHealth, 14);
+  const health = useLiveCollection(uid, "health", "day", mapHealth, 400);
   // The whole history (a few hundred documents): weekly averages and records need it.
   const activities = useLiveCollection(uid, "activities", "date", mapActivity, 1000);
   const reports = useLiveCollection(uid, "dreamReports", "weekId", mapReport, 1);
   const holdings = useLiveCollection(uid, "holdings", "group", mapHolding);
   const [week, setWeek] = useState<WeekStats | null>(null);
   const [bank, setBank] = useState<BankStatus | null>(null);
+  const [profile, setProfile] = useState<AthleteProfile | null>(null);
+  useEffect(() => onSnapshot(doc(db, "users", uid, "profile", "athlete"), (snap) => setProfile(snap.exists() ? mapProfile(snap.data()) : null)), [uid]);
   useEffect(() => onSnapshot(doc(db, "users", uid, "bank", "connection"), (snap) => setBank(snap.exists() ? mapBank(snap.data()) : null)), [uid]);
 
   useEffect(
@@ -165,6 +183,36 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
       netWorthDays: netWorthDays ?? [],
       hydration: hydration ?? [],
       health: health ?? [],
+      profile,
+      async saveProfile(next) {
+        await setDoc(doc(db, "users", uid, "profile", "athlete"), { ...next, updatedAt: serverTimestamp() });
+      },
+      async loadStreams(id) {
+        const snap = await getDoc(doc(db, "users", uid, "activityStreams", id));
+        return snap.exists() ? (snap.data() as Streams) : null;
+      },
+      async saveFeeling(id, feeling) {
+        await updateDoc(doc(db, "users", uid, "activities", id), { feeling });
+      },
+      async saveStrength({ name, start, durationS, log, pain }) {
+        const id = `app_${start.getTime()}`;
+        await setDoc(doc(db, "users", uid, "activities", id), {
+          source: "app",
+          name,
+          sport: "WeightTraining",
+          date: Timestamp.fromDate(start),
+          distanceM: 0,
+          durationS,
+          paceSecKm: 0,
+          strength: log,
+          feeling: { effort: null, pain },
+          createdAt: serverTimestamp(),
+        });
+        return id;
+      },
+      async deleteActivity(id) {
+        await deleteDoc(doc(db, "users", uid, "activities", id));
+      },
       bank,
       async connectBank() {
         const { data } = await httpsCallable<void, { url: string }>(functions, "bankConnect")();
@@ -260,14 +308,18 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
         }
       },
       async importActivities(items, onProgress) {
-        for (let i = 0; i < items.length; i += 400) {
+        // Up to two writes per activity, and a batch holds 500.
+        for (let i = 0; i < items.length; i += 200) {
           const batch = writeBatch(db);
-          for (const { id, date, ...item } of items.slice(i, i + 400)) {
-            // merge: a report Claude already wrote for this activity stays.
-            batch.set(doc(db, "users", uid, "activities", id), { ...item, date: Timestamp.fromDate(date), importedAt: serverTimestamp() }, { merge: true });
+          for (const { id, date, streams, ...item } of items.slice(i, i + 200)) {
+            const known = activities?.some((a) => a.id === id);
+            const data = { ...(known ? withoutEmpty(item) : item), date: Timestamp.fromDate(date), importedAt: serverTimestamp() };
+            // mergeFields: what is not in the file stays (a report, how it felt, details already stored).
+            batch.set(doc(db, "users", uid, "activities", id), data, { mergeFields: Object.keys(data) });
+            if (streams) batch.set(doc(db, "users", uid, "activityStreams", id), streams);
           }
           await batch.commit();
-          onProgress?.(Math.min(i + 400, items.length));
+          onProgress?.(Math.min(i + 200, items.length));
         }
       },
       async saveAccountBalance(account, balanceCents, history) {
@@ -294,7 +346,7 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
         });
       },
     }),
-    [uid, ownerName, weekId, entries, transactions, activities, reports, week, holdings, netWorthDays, hydration, health, bank],
+    [uid, ownerName, weekId, entries, transactions, activities, reports, week, holdings, netWorthDays, hydration, health, bank, profile],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

@@ -83,6 +83,29 @@ service cloud.firestore {
           && validActivity(request.resource.data) && !('report' in request.resource.data);
         allow update: if isOwner(uid) && validActivity(request.resource.data)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['report']);
+
+        // Strength and mobility sessions guided by the app.
+        allow create, update: if isOwner(uid) && docId.matches('app_[0-9]+')
+          && request.resource.data.source == 'app'
+          && request.resource.data.sport == 'WeightTraining'
+          && request.resource.data.name is string && request.resource.data.name.size() <= 200
+          && request.resource.data.date is timestamp
+          && request.resource.data.durationS is number && request.resource.data.durationS >= 0;
+        allow delete: if isOwner(uid) && docId.matches('app_[0-9]+');
+      }
+
+      // Curves of a session (heart rate, pace…), imported with it.
+      match /activityStreams/{docId} {
+        allow create, update: if isOwner(uid) && docId.matches('strava_[0-9]+')
+          && request.resource.data.t is list && request.resource.data.t.size() <= 2000;
+      }
+
+      // Heart rates, goal and official times, typed in the app.
+      match /profile/athlete {
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['maxHr', 'restHr', 'goal', 'records', 'updatedAt'])
+          && (request.resource.data.maxHr == null || request.resource.data.maxHr is number)
+          && (request.resource.data.restHr == null || request.resource.data.restHr is number);
       }
 
       // Accepting or rejecting a training adjustment proposed by Claude.

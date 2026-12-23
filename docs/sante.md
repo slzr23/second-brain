@@ -45,6 +45,12 @@ Routine **Strava → second-brain** (https://claude.ai/code/routines/trig_015vpo
 - elle les envoie au format de l'import Strava ; une sortie déjà là est mise à jour, jamais dupliquée ;
 - elle utilise un jeton à part, `SPORT_TOKEN`, qui ne peut envoyer **que** des activités : s'il fuit, personne ne peut écrire de dépense ou de note.
 
+**Le détail des séances (tours, courbes, meilleurs temps).** Sans lui, l'app n'a que le résumé : pas de répétitions, pas de zones précises, pas de courbes. Paragraphe à ajouter à la fin du texte de la routine :
+
+> Pour chaque course à pied (Run, TrailRun, VirtualRun) envoyée, ajoute aussi son détail. Appelle `get_activity_performance`, puis `get_activity_streams` avec `streams` = time, distance, heart_rate, velocity_smooth, cadence, altitude et `resolution` = 400, tous deux avec `_save_result_to_file` = true. Dans l'objet de l'activité, ajoute `performance` (la réponse brute de get_activity_performance, sans `segment_efforts`), `streams` (la réponse brute de get_activity_streams), `temperatureC` (weather.temperature), `tags` (activity_tags, en appelant list_activities avec `include_tags` = true) et `description`. Construis ce JSON avec un script qui lit les fichiers enregistrés : ne recopie aucune valeur à la main. Si un détail manque, envoie l'activité sans lui.
+
+Un champ absent n'efface jamais ce qui est déjà enregistré. Les courbes vont dans `activityStreams/{id}`, le reste dans l'activité.
+
 **L'environnement cloud doit autoriser le domaine de l'app.** Sinon, l'envoi est refusé par le proxy réseau (`CONNECT tunnel failed, response 403`). Le réglage est dans claude.ai › Code › Environnements › Default › Accès réseau : ajouter `slzr-4701d.web.app`.
 
 Pourquoi pas un webhook Strava : il faudrait une application sur l'API Strava, dont l'accord interdit de transmettre les données à une IA. Le connecteur officiel de Claude, lui, est fait pour ça. Une piste pour plus tard : un webhook qui ne transmet que l'identifiant de la sortie et déclenche la routine.

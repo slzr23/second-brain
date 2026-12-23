@@ -71,7 +71,9 @@ Tout est rangé sous `users/{uid}` :
 | `transactions` | Montant signé en centimes, catégorie, source | Raccourci, Apple Pay, banque |
 | `accounts`, `holdings` | Comptes, livrets, positions | Synchro banque, cours |
 | `netWorth` | Patrimoine jour par jour | Function quotidienne |
-| `activities` | Sorties et compte rendu de Claude | Webhook Strava |
+| `activities` | Séances : résumé, tours, temps par FC, ressenti, renfo guidé | Routine Strava, import, app |
+| `activityStreams` | Courbes d'une séance (allure, FC, cadence) | Routine Strava, import |
+| `profile/athlete` | FC max, FC au repos, prochaine course | App |
 | `dailyHealth` | Sommeil, FC au repos | Apple Santé |
 | `weeklyStats` | Agrégats de la semaine, prêts à afficher | Function |
 | `proposals` | Ajustements d'entraînement en attente | Function, puis moi |

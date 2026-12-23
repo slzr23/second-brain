@@ -1,6 +1,9 @@
 import type { BalancePoint } from "../import/history";
 import type { ImportedTransaction } from "../import/types";
 import type { DaySnapshot } from "../lib/finance";
+import type { ActivityDetail, Lap, Streams } from "../../../functions/src/sport/detail";
+
+export type { Lap, Streams };
 
 /** Client-side shapes of the Firestore documents (see README > Modèle de données). */
 
@@ -162,6 +165,53 @@ export interface Activity {
   /** Strava's heart-rate based effort score. */
   relativeEffort: number | null;
   report: { summary: string } | null;
+  /** Steps per minute for runs. */
+  cadence: number | null;
+  temperatureC: number | null;
+  /** Strava's: "Race", "Workout", "LongRun"… */
+  tags: string[];
+  description: string | null;
+  location: string | null;
+  laps: Lap[];
+  /** Fastest "1k", "5k", "10k", "half" within the session, in seconds. */
+  best: Record<string, number>;
+  /** Seconds per 5 bpm step. */
+  hrHist: Record<string, number> | null;
+  driftPct: number | null;
+  /** How it felt, typed in the app. */
+  feeling: Feeling | null;
+  /** Guided strength or mobility session done in the app. */
+  strength: StrengthLog | null;
+}
+
+export interface Feeling {
+  /** 0 to 10. */
+  effort: number | null;
+  /** Discomfort, 0 to 10, on whatever area you are watching. */
+  pain: number | null;
+}
+
+export interface StrengthSet {
+  /** Id of the exercise in lib/strength.ts. */
+  exercise: string;
+  side: "left" | "right" | null;
+  reps: number | null;
+  seconds: number | null;
+  weightKg: number | null;
+}
+
+export interface StrengthLog {
+  session: string;
+  sets: StrengthSet[];
+}
+
+/** Private, in Firestore only: users/{uid}/profile/athlete. */
+export interface AthleteProfile {
+  maxHr: number | null;
+  restHr: number | null;
+  goal: { name: string; /** "YYYY-MM-DD" */ date: string; distance: "5k" | "10k" | "half"; targetS: number } | null;
+  /** Official times, preferred to the watch's. */
+  records: Partial<Record<"5k" | "10k" | "half", { s: number; date: string }>>;
 }
 
 export interface HydrationDay {
@@ -203,15 +253,13 @@ export interface HealthDay {
 export const isRun = (a: Pick<Activity, "sport">) => ["Run", "TrailRun", "VirtualRun"].includes(a.sport);
 
 /** An activity read from an export, before it is stored. */
-export type ImportedActivity = Omit<Activity, "report"> & {
-  source: "strava";
-  elapsedS: number;
-  cadence: number | null;
-  calories: number | null;
-  tags: string[];
-  location: string | null;
-  description: string | null;
-};
+export type ImportedActivity = Omit<Activity, "report" | "feeling" | "strength" | keyof ActivityDetail | "temperatureC"> &
+  // Only what the export holds: an import without details must not erase those already stored.
+  Partial<ActivityDetail & { temperatureC: number; streams: Streams }> & {
+    source: "strava";
+    elapsedS: number;
+    calories: number | null;
+  };
 
 export interface WeekStats {
   volumeKm: number;
@@ -239,6 +287,15 @@ export interface DataSource {
   hydration: HydrationDay[];
   /** Nights and resting heart rate, latest first. */
   health: HealthDay[];
+  /** Heart rates, goal and official times; null until typed. */
+  profile: AthleteProfile | null;
+  saveProfile(profile: AthleteProfile): Promise<void>;
+  /** Curves of one session; null when they were never sent. */
+  loadStreams(id: string): Promise<Streams | null>;
+  saveFeeling(id: string, feeling: Feeling): Promise<void>;
+  /** Stores a guided session among the activities; returns its id. */
+  saveStrength(session: { name: string; start: Date; durationS: number; log: StrengthLog; pain: number | null }): Promise<string>;
+  deleteActivity(id: string): Promise<void>;
   /** Null until a bank is connected. */
   bank: BankStatus | null;
   /** Opens the bank's consent page (leaves the app, comes back on /#finance). */

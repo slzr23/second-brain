@@ -6,6 +6,7 @@ Dernière mise à jour : 23 décembre 2026
 
 ## 🙋 À faire de mon côté
 
+- [ ] Sport : déployer (hosting, functions, règles), importer le fichier des séances détaillées, remplir « Mon profil », compléter la routine Strava ([docs/sante.md](sante.md), partie 3)
 - [x] Autoriser `slzr-4701d.web.app` dans l'environnement cloud : la routine Strava envoie les sorties (testée le 20 novembre)
 - [x] Raccourci « Santé du matin » : nuit et FC au repos arrivent (testé le 20 novembre)
 - [x] Automatisation « Santé du matin » à 9 h
@@ -33,47 +34,34 @@ Dernière mise à jour : 23 décembre 2026
    - Une catégorie *Loyer*, distincte de *Logement et factures*, qui reconnaît seule le virement mensuel au propriétaire (même bénéficiaire, même montant chaque mois).
    - « Il te reste avant la paie » affichait un montant négatif le jour même de la paie : vérifier ce que l'app compte encore comme argent hors budget sur le compte, et le recalculer quand cet argent a été dépensé ou déplacé.
 
-3. **Sport : n'afficher que les 3 dernières activités**, avec un lien vers l'historique complet.
-
-4. **Pensées : catégories de notes et envies d'achat.**
+3. **Pensées : catégories de notes et envies d'achat.**
    - Types de notes, choisis depuis l'Action Button : *Idée*, *À faire*, *Réflexion* (note de fond) et *Envie d'achat*. *Proposition, à valider.*
    - Une envie d'achat précise son genre (livre, vêtement, tech, autre) et un prix, si connu. Elle rejoint une liste dans Finance, où Claude dit si c'est raisonnable maintenant compte tenu du budget du mois, ou s'il vaut mieux attendre.
 
-5. **Réorganiser les onglets.** *Proposition, à valider.* Garder Sport, Pensées et Finance, et ajouter un quatrième onglet *Apprendre* pour ce qu'on pratique chaque jour pour progresser : le code et la lecture d'abord, d'autres suivis plus tard (une langue, un cours). Le bouton + reste à part.
+4. **Réorganiser les onglets.** *Proposition, à valider.* Garder Sport, Pensées et Finance, et ajouter un quatrième onglet *Apprendre* pour ce qu'on pratique chaque jour pour progresser : le code et la lecture d'abord, d'autres suivis plus tard (une langue, un cours). Le bouton + reste à part.
 
-6. **Apprendre : un problème de code par jour, sans IA.** *Placement à valider (voir « Réorganiser les onglets »).*
+5. **Apprendre : un problème de code par jour, sans IA.** *Placement à valider (voir « Réorganiser les onglets »).*
    - Suivi LeetCode / NeetCode : problèmes résolus chaque jour, série en cours, difficulté (facile, moyen, difficile), thème (tableaux, graphes, programmation dynamique…).
    - Arrivée automatique : les problèmes résolus sur LeetCode sont lus chaque soir depuis le profil public (API non officielle) ; ceux de NeetCode sont des problèmes LeetCode, donc comptés aussi s'ils y sont soumis. Sinon, saisie par raccourci.
    - Rappel le soir si rien n'est fait. Une case « fait sans IA », déclarée par moi à chaque problème.
 
-7. **Apprendre : bibliothèque de lecture.** *Placement à valider.*
+6. **Apprendre : bibliothèque de lecture.** *Placement à valider.*
    - Une fiche par livre (titre, auteur, couverture, nombre de pages), rangée en *À lire*, *En cours*, *Lu*. Les envies d'achat de livres (Pensées) rejoignent *À lire*.
    - Raccourci « Lecture » : choisir le livre en cours, dire combien de pages lues ; l'app montre l'avancement, le rythme et une date de fin estimée.
    - Compte rendu à la fin du livre, dicté ou écrit ; Claude peut aider à le structurer (idées clés, citations, ce que j'en retiens).
 
-8. **Sport : page d'analyse de chaque séance**, lisible en 2 minutes, comme un entraîneur. Cahier des charges complet : [docs/sport-analyse.md](sport-analyse.md).
-   - **Calculs** : statistiques de base et avancées (allure ajustée à la pente, foulée, coût cardiaque, facteur d'efficacité, dérive cardiaque, zones, charge, régularité, récupération cardiaque), contrôle qualité du GPS, de l'altitude et de la FC, score de respect de la séance prévue sur 10, comparaison avec la séance jumelle, ratio de charge aiguë/chronique, prédiction de chrono.
-   - **Page** : en-tête et score, « À retenir » juste après, résumé en 6 cartes, frise prévu/réalisé, séance jumelle, tableau des répétitions, graphiques synchronisés, carte, zones, contexte, ressenti en 10 secondes, données brutes.
-   - **Principe** : les chiffres sont calculés par le code, à partir des données, pour être exacts et testés ; Claude n'écrit que le verdict, les points forts, les points à corriger et la consigne pour la prochaine séance.
-   - **Données** : activité, tours, streams, segments et meilleurs efforts viennent de Strava (la routine du soir les lit déjà) ; sommeil et FC au repos viennent du raccourci « Santé du matin ». Body Battery et stress ne passent pas par Apple Santé : absents pour l'instant. La séance prévue vient du plan dans Google Agenda.
-   - **Profil athlète** (zones, records, allures, objectif, points de vigilance) dans un document privé de Firestore, modifiable dans l'app, jamais dans le dépôt.
-   - Ensuite, propositions d'ajustement des séances suivantes dans Google Agenda (stockées dans `proposals`, appliquées seulement si je valide).
+7. **Sport : compléter la page d'analyse.** La page existe, sans IA (voir « Fait »). Cahier des charges : [docs/sport-analyse.md](sport-analyse.md). Il reste :
+   - la séance prévue, lue dans Google Agenda, pour la frise prévu/réalisé et le score de respect sur 10 ;
+   - la carte du tracé, et le contrôle du GPS (piste, sauts de position) ;
+   - le texte de Claude (verdict, consigne pour la prochaine séance) et les propositions d'ajustement dans Google Agenda : *en attente de ma décision sur l'API Anthropic*.
 
-9. **Sport : séances de mobilité et de renfo guidées, envoyées sur Strava.** Cahier des charges complet : [docs/sport-renfo.md](sport-renfo.md).
-   - Carte « Mobilité & renfo » dans Sport avec 3 séances (Matin, Renfo A le mardi, Renfo B le jeudi), celle du jour mise en avant.
-   - Lecteur plein écran, un exercice à la fois : dessin, consignes, ce qu'il faut sentir, erreur à éviter, lien vidéo. Par série : répétitions ou durée préremplies et modifiables, charge en kg, chrono pour les tenues et la récup, gauche et droite séparés, exercice passable. La séance en cours survit à la fermeture de l'app.
-   - Fin : récap, durée réelle, gêne sur 10, puis « Terminer et envoyer sur Strava ». Au-delà de 3/10, un exercice plus doux est proposé à la place.
-   - Envoi : séance de musculation au format JSON de Strava (exercices, séries, répétitions, durées, charges), via une connexion Strava en écriture seule, secrets côté Cloud Functions. Rangée sous l'identifiant de l'activité Strava pour que la routine du soir ne crée pas de doublon ; bouton « Réessayer » en cas d'échec, sans jamais envoyer deux fois.
-   - De mon côté : créer l'application sur l'API Strava (étapes à lister au moment de coder).
-   - Terminé quand une séance Renfo A faite sur iPhone apparaît dans Sport et sur Strava avec les bons exercices et charges, sans doublon le soir ; tests sur le fichier JSON ; la démo marche sans Strava.
+8. **Sport : envoyer les séances de renfo sur Strava.** Le lecteur et l'historique sont faits (voir « Fait »). Cahier des charges : [docs/sport-renfo.md](sport-renfo.md). Il reste l'envoi au format JSON de Strava, en écriture seule, secrets côté Cloud Functions, rangé sous l'identifiant Strava pour ne pas créer de doublon, avec un bouton « Réessayer ». De mon côté : créer l'application sur l'API Strava.
 
-10. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
+9. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
 
-11. **Sport : le tableau de bord** : allures, zones cardiaques, tendances.
+10. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
 
-12. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
-
-13. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
+11. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
 
 ### Plus tard
 
@@ -105,6 +93,18 @@ Dernière mise à jour : 23 décembre 2026
 - [ ] Mettre à jour les captures d'écran du README avec la nouvelle partie Finance
 
 ## ✅ Fait
+
+**Sport : résumé, tendances et analyse des séances, sans IA** (23 décembre)
+- Trois parties : *Résumé*, *Tendances*, *Séances* ; seulement les 3 dernières séances sur le résumé, l'historique complet par mois avec un filtre par type
+- « Ta forme ce matin » : nuit, FC au repos, charge récente et séance de la veille donnent un conseil simple
+- Progression : allure en footing ramenée à la même FC, comparée aux 6 semaines d'avant, avec l'effet possible de la température
+- Mois en cours comparé au mois dernier à la même date ; volume, séances ou charge par semaine et par mois
+- Équilibre : charge des 7 derniers jours contre l'habitude, répartition par zone cardiaque
+- Objectif et chronos : temps estimé pour la prochaine course, en préférant les temps officiels notés dans la description Strava
+- Santé et entraînement : sommeil et allure, séances du soir et sommeil, grosses séances et FC au repos ; un lien n'est affiché que s'il est net
+- Page d'une séance : type reconnu tout seul, « À retenir », répétitions avec récupération cardiaque, tours, courbes, zones, séances comparables, santé du matin, ressenti
+- Profil (FC max, FC au repos, prochaine course) dans Firestore seulement
+- Mobilité et renfo guidées : lecteur plein écran, chronos, charges, gauche et droite, reprise après fermeture, version douce en cas de gêne
 
 **Finance : Compte courant et Patrimoine séparés** (23 novembre, inspiré de Personal Finance de Claude)
 - Deux parties : *Compte courant* (le quotidien) et *Patrimoine* (épargne et placements seulement, sans le compte courant ni total « tout compris »)
