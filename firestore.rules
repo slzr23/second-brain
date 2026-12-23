@@ -76,7 +76,7 @@ service cloud.firestore {
           && d.date is timestamp
           && d.distanceM is number && d.distanceM >= 0
           && d.durationS is number && d.durationS >= 0
-          && (d.avgHr == null || d.avgHr is number);
+          && (d.get('avgHr', null) == null || d.avgHr is number);
       }
       match /activities/{docId} {
         allow create: if isOwner(uid) && docId.matches('strava_[0-9]+')
