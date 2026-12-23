@@ -2,7 +2,7 @@
 
 Où en est le projet. Mis à jour à chaque livraison : ce qui est fait, ce qui attend une action de ma part, ce qui vient ensuite.
 
-Dernière mise à jour : 8 décembre 2026
+Dernière mise à jour : 23 décembre 2026
 
 ## 🙋 À faire de mon côté
 
@@ -59,13 +59,21 @@ Dernière mise à jour : 8 décembre 2026
    - **Profil athlète** (zones, records, allures, objectif, points de vigilance) dans un document privé de Firestore, modifiable dans l'app, jamais dans le dépôt.
    - Ensuite, propositions d'ajustement des séances suivantes dans Google Agenda (stockées dans `proposals`, appliquées seulement si je valide).
 
-9. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
+9. **Sport : séances de mobilité et de renfo guidées, envoyées sur Strava.** Cahier des charges complet : [docs/sport-renfo.md](sport-renfo.md).
+   - Carte « Mobilité & renfo » dans Sport avec 3 séances (Matin, Renfo A le mardi, Renfo B le jeudi), celle du jour mise en avant.
+   - Lecteur plein écran, un exercice à la fois : dessin, consignes, ce qu'il faut sentir, erreur à éviter, lien vidéo. Par série : répétitions ou durée préremplies et modifiables, charge en kg, chrono pour les tenues et la récup, gauche et droite séparés, exercice passable. La séance en cours survit à la fermeture de l'app.
+   - Fin : récap, durée réelle, gêne sur 10, puis « Terminer et envoyer sur Strava ». Au-delà de 3/10, un exercice plus doux est proposé à la place.
+   - Envoi : séance de musculation au format JSON de Strava (exercices, séries, répétitions, durées, charges), via une connexion Strava en écriture seule, secrets côté Cloud Functions. Rangée sous l'identifiant de l'activité Strava pour que la routine du soir ne crée pas de doublon ; bouton « Réessayer » en cas d'échec, sans jamais envoyer deux fois.
+   - De mon côté : créer l'application sur l'API Strava (étapes à lister au moment de coder).
+   - Terminé quand une séance Renfo A faite sur iPhone apparaît dans Sport et sur Strava avec les bons exercices et charges, sans doublon le soir ; tests sur le fichier JSON ; la démo marche sans Strava.
 
-10. **Sport : le tableau de bord** : allures, zones cardiaques, tendances.
+10. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
 
-11. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
+11. **Sport : le tableau de bord** : allures, zones cardiaques, tendances.
 
-12. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
+12. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
+
+13. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
 
 ### Plus tard
 
