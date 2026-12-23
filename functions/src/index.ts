@@ -8,8 +8,8 @@ export { ingest } from "./ingest";
 export { refreshPrices } from "./prices";
 export { bankCallback, bankConnect, bankSync, bankSyncNow } from "./bank";
 export { classifyNow } from "./finance";
+export { stravaCallback, stravaConnect, stravaSend } from "./strava";
 
 // Next steps of the MVP (see README > Roadmap):
-// export { stravaWebhook } from "./sport/stravaWebhook";
 // export { applyProposal } from "./sport/applyProposal";
 // export { weeklyDreamReport } from "./thoughts/weeklyDreamReport";

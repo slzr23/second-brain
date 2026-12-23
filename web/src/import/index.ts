@@ -3,8 +3,8 @@ import { revolut } from "./revolut";
 import { caisseEpargne } from "./caisseEpargne";
 import type { CryptoTrade } from "./crypto";
 import { decodeBankFile } from "./csv";
-import { isStravaExport, parseStrava } from "./strava";
-import type { ImportedActivity } from "../data/types";
+import { isStravaExport, parsePlan, parseStrava } from "./strava";
+import type { ImportedActivity, PlannedSession } from "../data/types";
 import type { BankFormat, ImportedTransaction, ParseContext } from "./types";
 
 export type { ImportedTransaction } from "./types";
@@ -17,11 +17,11 @@ export const CRYPTO_FORMATS = [bitstack, revolut];
 export type ParsedFile =
   | { kind: "bank"; format: string; items: ImportedTransaction[] }
   | { kind: "crypto"; format: string; trades: CryptoTrade[] }
-  | { kind: "activities"; format: string; activities: ImportedActivity[] };
+  | { kind: "activities"; format: string; activities: ImportedActivity[]; plan: PlannedSession[] };
 
 export async function parseImportFile(buffer: ArrayBuffer, ctx: ParseContext): Promise<ParsedFile> {
   const text = decodeBankFile(buffer);
-  if (isStravaExport(text)) return { kind: "activities", format: "Strava", activities: parseStrava(text) };
+  if (isStravaExport(text)) return { kind: "activities", format: "Strava", activities: parseStrava(text), plan: parsePlan(text) };
   const header = text.split(/\r?\n/, 1)[0];
   const bank = BANK_FORMATS.find((f) => f.detect(header));
   if (bank) return { kind: "bank", format: bank.name, items: await bank.parse(text, ctx) };

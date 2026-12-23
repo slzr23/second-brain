@@ -758,3 +758,52 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .video { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; color: var(--accent); font-size: 15px; text-decoration: none; }
 .activity-row .list-row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player .list-row-title { white-space: normal; }
+
+/* ---------- Plan, route, Strava ---------- */
+.instructions { margin-top: 10px; font-size: 15px; }
+.instructions summary { color: var(--accent); font-weight: 500; min-height: 28px; cursor: pointer; }
+.instructions p { margin-top: 4px; white-space: pre-line; line-height: 1.45; }
+.criteria { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; font-size: 15px; }
+.criteria li { display: grid; gap: 5px; }
+.criteria li > span:first-child { display: flex; justify-content: space-between; }
+.criteria b { font-weight: 600; }
+.criterion-bar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.criterion-bar i { display: block; height: 100%; border-radius: 3px; background: var(--sport); }
+.frieze { margin-top: 16px; display: grid; gap: 8px; font-size: 13px; color: var(--label-2); }
+.frieze-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
+.frieze-row > div { display: flex; gap: 2px; height: 22px; }
+.frieze-row i { min-width: 2px; border-radius: 3px; background: var(--fill); }
+.frieze-row i.easy, .frieze-row i.rest { height: 8px; align-self: flex-end; }
+.frieze-row i.work { background: var(--gray); }
+.frieze i.good { background: var(--green); }
+.frieze i.close { background: var(--orange); }
+.frieze i.off { background: var(--red); }
+.frieze-legend { display: flex; align-items: center; gap: 5px; margin-left: 60px; }
+.frieze-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.frieze-legend i:not(:first-child) { margin-left: 8px; }
+.map-open { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.map-card .segmented { margin-bottom: 12px; }
+.map { position: relative; overflow: hidden; border-radius: 14px; background: var(--card-2); }
+.map-tiles img { position: absolute; max-width: none; }
+@media (prefers-color-scheme: dark) { .map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85); } }
+.map svg { position: absolute; inset: 0; }
+.map path { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.map .map-casing { stroke: var(--card); stroke-width: 8; }
+.map-mark { fill: var(--label); stroke: var(--card); stroke-width: 2; }
+.map text { fill: var(--card); font-size: 11px; font-weight: 700; }
+.map-start { fill: var(--green); stroke: #fff; stroke-width: 2; }
+.map-end { fill: #000; stroke: #fff; stroke-width: 2; }
+.map-credit { position: absolute; right: 0; bottom: 0; padding: 2px 6px; font-size: 10px; color: #333; background: rgba(255, 255, 255, 0.75); text-decoration: none; border-top-left-radius: 6px; }
+.map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 10px; font-size: 13px; color: var(--label-2); }
+.map-legend i { display: inline-block; width: 14px; height: 5px; border-radius: 3px; }
+.map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.map-ends { margin-left: auto; }
+.map-ends i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--label-2); }
+.map-ends i.start { background: var(--green); }
+.map-ends i.end { background: #000; }
+.send-state { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; }
+.send-state svg { flex: none; margin-top: 1px; }
+.send-state.ok svg { color: var(--green); }
+.send-state.ko svg { color: var(--orange); }
+.send-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 12px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 600; }
+.send-button:disabled { opacity: 0.5; }

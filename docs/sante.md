@@ -43,13 +43,19 @@ Routine **Strava → second-brain** (https://claude.ai/code/routines/trig_015vpo
 
 - elle lit tes sorties des 3 derniers jours avec le connecteur Strava (FC, effort relatif, calories) ;
 - elle les envoie au format de l'import Strava ; une sortie déjà là est mise à jour, jamais dupliquée ;
-- elle utilise un jeton à part, `SPORT_TOKEN`, qui ne peut envoyer **que** des activités : s'il fuit, personne ne peut écrire de dépense ou de note.
+- elle utilise un jeton à part, `SPORT_TOKEN`, qui ne peut envoyer **que** des activités et le plan d'entraînement : s'il fuit, personne ne peut écrire de dépense ou de note.
 
 **Le détail des séances (tours, courbes, meilleurs temps).** Sans lui, l'app n'a que le résumé : pas de répétitions, pas de zones précises, pas de courbes. Paragraphe à ajouter à la fin du texte de la routine :
 
-> Pour chaque course à pied (Run, TrailRun, VirtualRun) envoyée, ajoute aussi son détail. Appelle `get_activity_performance`, puis `get_activity_streams` avec `streams` = time, distance, heart_rate, velocity_smooth, cadence, altitude et `resolution` = 400, tous deux avec `_save_result_to_file` = true. Dans l'objet de l'activité, ajoute `performance` (la réponse brute de get_activity_performance, sans `segment_efforts`), `streams` (la réponse brute de get_activity_streams), `temperatureC` (weather.temperature), `tags` (activity_tags, en appelant list_activities avec `include_tags` = true) et `description`. Construis ce JSON avec un script qui lit les fichiers enregistrés : ne recopie aucune valeur à la main. Si un détail manque, envoie l'activité sans lui.
+> Pour chaque course à pied (Run, TrailRun, VirtualRun) envoyée, ajoute aussi son détail. Appelle `get_activity_performance`, puis `get_activity_streams` avec `streams` = time, distance, heart_rate, velocity_smooth, cadence, altitude et `resolution` = 400, tous deux avec `_save_result_to_file` = true. Appelle aussi `list_activities` avec `include_polyline` = true et `include_tags` = true. Dans l'objet de l'activité, ajoute `performance` (la réponse brute de get_activity_performance, sans `segment_efforts`), `streams` (la réponse brute de get_activity_streams), `temperatureC` (weather.temperature), `tags` (activity_tags), `polyline` (reduced_polyline) et `description`. Construis ce JSON avec un script qui lit les fichiers enregistrés : ne recopie aucune valeur à la main. Si un détail manque, envoie l'activité sans lui.
 
-Un champ absent n'efface jamais ce qui est déjà enregistré. Les courbes vont dans `activityStreams/{id}`, le reste dans l'activité.
+Un champ absent n'efface jamais ce qui est déjà enregistré. Les courbes et le tracé vont dans `activityStreams/{id}`, le reste dans l'activité.
+
+**Le plan d'entraînement (note sur 10, prochaine séance).** L'app compare chaque sortie à la séance prévue dans Google Agenda. Ajouter le connecteur Google Agenda à la routine, puis ce paragraphe à la fin de son texte :
+
+> Envoie ensuite le plan d'entraînement. Lis mon agenda personnel de J-7 à J+21 avec le connecteur Google Agenda et garde seulement les événements dont le titre annonce une séance (🏃 ⚡ 🔑 🎯 🏁 🩺 💪, footing, sortie longue, fartlek, seuil, VMA, renfo). Envoie-les en un seul appel à la même adresse, avec le même jeton : `{"type":"plan","from":"<début de la période, ISO 8601>","to":"<fin de la période>","events":[{"id":"<id de l'événement>","title":"<titre>","description":"<description, retours à la ligne gardés>","start":"<début, ISO 8601 avec fuseau>"}]}`. Recopie titres et descriptions à l'identique. Cet envoi remplace les séances de la période : si la lecture de l'agenda échoue, n'envoie rien.
+
+Le même jeton `SPORT_TOKEN` accepte donc deux choses : des activités et le plan.
 
 **L'environnement cloud doit autoriser le domaine de l'app.** Sinon, l'envoi est refusé par le proxy réseau (`CONNECT tunnel failed, response 403`). Le réglage est dans claude.ai › Code › Environnements › Default › Accès réseau : ajouter `slzr-4701d.web.app`.
 

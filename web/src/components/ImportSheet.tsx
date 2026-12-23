@@ -8,7 +8,7 @@ import { cryptoPositions, type CryptoPosition, type CryptoTrade } from "../impor
 import { monthlyBalances } from "../import/history";
 import { summarizeActivities, type ActivitySummary } from "../import/strava";
 import { matchAppEntries, mergeAppEntry } from "../import/reconcile";
-import type { ImportedActivity, Transaction } from "../data/types";
+import type { ImportedActivity, PlannedSession, Transaction } from "../data/types";
 import { sportLabel } from "../lib/sport";
 import { formatEuros } from "../lib/format";
 
@@ -52,7 +52,7 @@ type State =
       positions: CryptoPosition[];
       coverage: { platform: string; from: Date; to: Date; count: number }[];
     }
-  | { step: "activities"; items: ImportedActivity[]; summary: ActivitySummary }
+  | { step: "activities"; items: ImportedActivity[]; plan: PlannedSession[]; summary: ActivitySummary }
   | { step: "writing"; done: number; total: number }
   | { step: "error"; message: string };
 
@@ -61,7 +61,7 @@ type State =
  * (they become holdings). Several files can be picked at once: Bitstack gives one per year.
  */
 export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { ownerName, existingTransactionIds, importTransactions, importActivities, activities, transactions, saveAccountBalance, saveComputedHolding } = useData();
+  const { ownerName, existingTransactionIds, importTransactions, importActivities, importPlan, activities, transactions, saveAccountBalance, saveComputedHolding } = useData();
   const [balance, setBalance] = useState("");
   const [account, setAccount] = useState(ACCOUNTS[0]);
   const [files, setFiles] = useState<File[]>([]);
@@ -108,7 +108,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
 
         if (parsed[0].kind === "activities") {
           const items = [...new Map(parsed.flatMap((p) => (p.kind === "activities" ? p.activities : [])).map((a) => [a.id, a])).values()];
-          if (!cancelled) setState({ step: "activities", items, summary: summarizeActivities(items, new Set(data.current.activityIds)) });
+          if (!cancelled) setState({ step: "activities", items, plan: parsed.flatMap((p) => (p.kind === "activities" ? p.plan : [])), summary: summarizeActivities(items, new Set(data.current.activityIds)) });
         } else if (parsed[0].kind === "bank") {
           // First file of this account: guess it from the content (a savings account only
           // moves money to and from your own accounts, plus yearly interest).
@@ -184,9 +184,10 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
 
   async function runActivities() {
     if (state.step !== "activities") return;
-    const { items } = state;
+    const { items, plan } = state;
     setState({ step: "writing", done: 0, total: items.length });
     try {
+      if (plan.length) await importPlan(plan);
       await importActivities(items, (done) => setState({ step: "writing", done, total: items.length }));
       toast.success(`${count.format(items.length)} activités Strava importées`);
       onOpenChange(false);
@@ -463,6 +464,12 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                   <span>Avec fréquence cardiaque</span>
                   <span className="value num">{count.format(state.summary.withHr)}</span>
                 </div>
+                {state.plan.length > 0 && (
+                  <div className="field-row">
+                    <span>Séances du plan</span>
+                    <span className="value num">{count.format(state.plan.length)}</span>
+                  </div>
+                )}
                 {state.summary.fresh < state.summary.total && (
                   <div className="field-row">
                     <span>Déjà importées</span>

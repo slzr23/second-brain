@@ -18,6 +18,7 @@
     "rewrites": [
       { "source": "/api/ingest", "function": { "functionId": "ingest", "region": "europe-west1" } },
       { "source": "/api/bank/callback", "function": { "functionId": "bankCallback", "region": "europe-west1" } },
+      { "source": "/api/strava/callback", "function": { "functionId": "stravaCallback", "region": "europe-west1" } },
       { "source": "**", "destination": "/index.html" }
     ],
     "headers": [

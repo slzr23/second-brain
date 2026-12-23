@@ -5,8 +5,8 @@ import * as logger from "firebase-functions/logger";
 import { z } from "zod";
 import { formatMinutes, parseSleepLines, summarizeNight } from "../health/sleep";
 import { INGEST_TOKEN, OWNER_UID, SPORT_TOKEN } from "../lib/params";
-import { toActivityDoc } from "../sport/activities";
-import { withoutEmpty } from "../sport/detail";
+import { parisTime, toActivityDoc } from "../sport/activities";
+import { planId, withoutEmpty } from "../sport/detail";
 import { formatVolume } from "../lib/volume";
 import { localDateKey } from "../lib/week";
 import { buildRecord } from "./build";
@@ -42,7 +42,7 @@ export const ingest = onRequest({ secrets: [INGEST_TOKEN, SPORT_TOKEN], cors: fa
   const token = readToken(req.get("authorization"));
   // The phone's token can send anything; the routine's only activities.
   const scope = !token ? null : tokenMatches(token, INGEST_TOKEN.value()) ? "all" : tokenMatches(token, SPORT_TOKEN.value()) ? "sport" : null;
-  if (!scope || (scope === "sport" && req.body?.type !== "activities")) {
+  if (!scope || (scope === "sport" && !["activities", "plan"].includes(req.body?.type))) {
     // Enough to tell which Shortcut is wrong and how, never the token itself.
     logger.warn("ingest: token refused", {
       type: typeof req.body?.type === "string" ? req.body.type.slice(0, 20) : null,
@@ -83,11 +83,30 @@ export const ingest = onRequest({ secrets: [INGEST_TOKEN, SPORT_TOKEN], cors: fa
     for (const { id, data, streams } of docs) {
       const doc = { ...withoutEmpty(data), importedAt: FieldValue.serverTimestamp() };
       batch.set(user.collection("activities").doc(id), doc, { mergeFields: Object.keys(doc) });
-      if (streams) batch.set(user.collection("activityStreams").doc(id), streams);
+      if (streams) batch.set(user.collection("activityStreams").doc(id), streams, { merge: true });
     }
     await batch.commit();
     logger.info("ingest", { type: "activities", count: docs.length });
     res.status(201).json({ ok: true, count: docs.length, message: docs.length ? `${docs.length} activité${docs.length > 1 ? "s" : ""} enregistrée${docs.length > 1 ? "s" : ""}` : "Aucune nouvelle activité" });
+    return;
+  }
+
+  if (payload.type === "plan") {
+    const [from, to] = [parisTime(payload.from), parisTime(payload.to)];
+    const events = payload.events.map((e) => ({ id: planId(e.id), title: e.title, description: e.description?.trim() || null, start: parisTime(e.start.length === 10 ? `${e.start}T12:00:00` : e.start) }));
+    if ([from, to, ...events.map((e) => e.start)].some((d) => Number.isNaN(d.getTime())) || from >= to) {
+      res.status(400).json({ ok: false, error: "Dates du plan illisibles" });
+      return;
+    }
+    const plan = user.collection("plan");
+    const batch = getFirestore().batch();
+    // A session moved or removed from the calendar goes away here too.
+    const kept = new Set(events.map((e) => e.id));
+    for (const old of (await plan.where("start", ">=", from).where("start", "<=", to).get()).docs) if (!kept.has(old.id)) batch.delete(old.ref);
+    for (const { id, ...e } of events) batch.set(plan.doc(id), { ...e, updatedAt: FieldValue.serverTimestamp() });
+    await batch.commit();
+    logger.info("ingest", { type: "plan", count: events.length });
+    res.status(201).json({ ok: true, count: events.length, message: `${events.length} séances prévues` });
     return;
   }
 

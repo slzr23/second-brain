@@ -12,6 +12,7 @@ import { useRoute } from "../../lib/route";
 import { weekFromActivities } from "../../lib/sport";
 import { findings, monthComparison, paceSeries, paceTrend, readiness } from "../../lib/training";
 import { ActivityRow, Delta, SportSwitch, useHeart } from "./shared";
+import { NextSession } from "./Plan";
 import { StrengthCard } from "./Strength";
 
 const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long" });
@@ -191,6 +192,7 @@ export function Home() {
     <>
       <SportSwitch value="resume" />
       <Today />
+      <NextSession />
       <Week />
       <Progress />
       <MonthCard />

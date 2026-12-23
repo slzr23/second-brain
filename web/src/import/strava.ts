@@ -1,5 +1,5 @@
-import { readDetail, readStreams } from "../../../functions/src/sport/detail";
-import type { ImportedActivity } from "../data/types";
+import { planId, readDetail, readStreams, withRoute } from "../../../functions/src/sport/detail";
+import type { ImportedActivity, PlannedSession } from "../data/types";
 
 /**
  * Strava activity history as JSON: { source: "strava", activities: [...] }, one entry
@@ -9,6 +9,8 @@ import type { ImportedActivity } from "../data/types";
 export interface StravaExport {
   source: "strava";
   activities: StravaActivity[];
+  /** Training sessions of the calendar, when they come along. */
+  plan?: { id: string; title: string; description?: string | null; start: string }[];
 }
 
 interface StravaActivity {
@@ -33,6 +35,7 @@ interface StravaActivity {
   /** Raw connector answers: laps and best efforts, then the curves. */
   performance?: Record<string, unknown>;
   streams?: Record<string, unknown>;
+  polyline?: string;
 }
 
 export const isStravaExport = (text: string) => /^\s*\{[\s\S]*"source"\s*:\s*"strava"/.test(text.slice(0, 200));
@@ -49,7 +52,7 @@ export function parseStrava(text: string): ImportedActivity[] {
     const distanceM = num(a.distanceM) ?? 0;
     const durationS = num(a.movingS) ?? num(a.elapsedS) ?? 0;
     const detail = readDetail(a.performance, a.streams);
-    const streams = readStreams(a.streams);
+    const streams = withRoute(readStreams(a.streams), a.polyline);
     const round = (v: unknown) => (num(v) === null ? null : Math.round(num(v)!));
     return {
       id: `strava_${a.id}`,
@@ -106,4 +109,13 @@ export function summarizeActivities(items: ImportedActivity[], existingIds: Set<
     withHr: items.filter((a) => a.avgHr !== null).length,
     others: [...others].sort((a, b) => b[1] - a[1]),
   };
+}
+
+/** The plan that came with the activities; events that cannot be read are skipped. */
+export function parsePlan(text: string): PlannedSession[] {
+  const { plan } = JSON.parse(text) as StravaExport;
+  return (Array.isArray(plan) ? plan : []).flatMap((p) => {
+    const start = new Date(p.start);
+    return p.id && p.title && !Number.isNaN(start.getTime()) ? [{ id: planId(p.id), title: p.title.slice(0, 300), description: p.description?.trim() || null, start }] : [];
+  });
 }

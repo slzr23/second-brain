@@ -29,8 +29,8 @@ describe("a Strava activity with its detail", () => {
     expect(data.driftPct).toBeGreaterThan(3);
   });
   it("thins the curves out, keeping the end", () => {
-    expect(streams!.t.length).toBeLessThanOrEqual(241);
-    expect(streams!.t.at(-1)).toBe(2990);
+    expect(streams!.t!.length).toBeLessThanOrEqual(241);
+    expect(streams!.t!.at(-1)).toBe(2990);
     expect(readStreams({ time: [1, 2] })).toBeNull();
   });
   it("leaves the detail out of a plain summary, so nothing stored is erased", () => {

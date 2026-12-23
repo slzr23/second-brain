@@ -31,6 +31,8 @@ export interface Streams {
   hr: number[];
   cad: number[];
   alt: number[];
+  /** The route, as an encoded polyline. */
+  poly?: string;
 }
 
 export interface ActivityDetail {
@@ -48,6 +50,9 @@ const n = (v: unknown): number | null => (typeof v === "number" && Number.isFini
 const r = (v: unknown): number | null => (n(v) ? Math.round(n(v)!) : null);
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/** Calendar ids can hold characters a document id cannot. */
+export const planId = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 200);
 
 /** Without its empty fields: a file or a routine that lacks a value must not erase the one already stored. */
 export function withoutEmpty<T extends object>(data: T): Partial<T> {
@@ -71,6 +76,12 @@ export function readStreams(raw: unknown, max = 240): Streams | null {
     return keep.map((i) => Math.round((n(a[i]) ?? 0) * f) / f);
   };
   return { t: pick("time"), d: pick("distance"), v: pick("velocity_smooth", 2), hr: pick("heart_rate"), cad: pick("cadence"), alt: pick("altitude") };
+}
+
+/** Curves and route together; either can come alone. */
+export function withRoute(s: Streams | null, poly: unknown): Partial<Streams> | null {
+  const route = typeof poly === "string" && poly.length > 1 ? { poly } : {};
+  return s || "poly" in route ? { ...s, ...route } : null;
 }
 
 function heartHistogram(t: number[], hr: number[]): Record<string, number> | null {

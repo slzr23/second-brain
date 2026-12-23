@@ -25,5 +25,15 @@ export const BANK_ASPSP = defineString("BANK_ASPSP", { default: "" });
 /** Where the app is served: the bank sends you back to {APP_URL}/api/bank/callback. */
 export const APP_URL = defineString("APP_URL", { default: "https://slzr-4701d.web.app" });
 
-/** Claude API key (console.anthropic.com), for sorting expenses. */
-export const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
+/**
+ * Optional features. Their secret is only declared once they are switched on in
+ * functions/.env.<project-id>: otherwise every deploy would stop and ask for it.
+ *   CLAUDE_SORT=on           sorts expenses with Claude (needs ANTHROPIC_API_KEY)
+ *   STRAVA_CLIENT_ID=12345   sends strength sessions to Strava (needs STRAVA_CLIENT_SECRET)
+ */
+/** Claude API key (console.anthropic.com), for sorting expenses. Without it, only your habits and the rules sort them. */
+export const ANTHROPIC_API_KEY = process.env.CLAUDE_SORT === "on" ? defineSecret("ANTHROPIC_API_KEY") : null;
+
+/** Read straight from the .env file: a declared parameter would be asked at every deploy. */
+export const STRAVA_CLIENT_ID = { value: () => process.env.STRAVA_CLIENT_ID ?? "" };
+export const STRAVA_CLIENT_SECRET = process.env.STRAVA_CLIENT_ID ? defineSecret("STRAVA_CLIENT_SECRET") : null;

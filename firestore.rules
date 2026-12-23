@@ -82,10 +82,12 @@ service cloud.firestore {
         allow create: if isOwner(uid) && docId.matches('strava_[0-9]+')
           && validActivity(request.resource.data) && !('report' in request.resource.data);
         allow update: if isOwner(uid) && validActivity(request.resource.data)
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['report']);
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['report', 'strava']);
 
         // Strength and mobility sessions guided by the app.
+        // Sending one to Strava is up to the server: the app never touches `strava`.
         allow create, update: if isOwner(uid) && docId.matches('app_[0-9]+')
+          && (resource == null ? !('strava' in request.resource.data) : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['strava']))
           && request.resource.data.source == 'app'
           && request.resource.data.sport == 'WeightTraining'
           && request.resource.data.name is string && request.resource.data.name.size() <= 200
@@ -94,10 +96,19 @@ service cloud.firestore {
         allow delete: if isOwner(uid) && docId.matches('app_[0-9]+');
       }
 
-      // Curves of a session (heart rate, pace…), imported with it.
+      // Curves and route of a session, imported with it.
       match /activityStreams/{docId} {
         allow create, update: if isOwner(uid) && docId.matches('strava_[0-9]+')
-          && request.resource.data.t is list && request.resource.data.t.size() <= 2000;
+          && (!('t' in request.resource.data) || (request.resource.data.t is list && request.resource.data.t.size() <= 2000))
+          && (!('poly' in request.resource.data) || (request.resource.data.poly is string && request.resource.data.poly.size() <= 60000));
+      }
+
+      // Training sessions of the calendar, imported once; the evening routine then keeps them up to date.
+      match /plan/{docId} {
+        allow create, update: if isOwner(uid)
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 300
+          && (request.resource.data.description == null || (request.resource.data.description is string && request.resource.data.description.size() <= 8000))
+          && request.resource.data.start is timestamp;
       }
 
       // Heart rates, goal and official times, typed in the app.

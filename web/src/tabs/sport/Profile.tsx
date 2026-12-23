@@ -5,6 +5,7 @@ import { useData } from "../../data/context";
 import { formatClock } from "../../lib/format";
 import { useRoute } from "../../lib/route";
 import { DISTANCE_LABEL, DISTANCES, referenceHr, ZONE_NAMES, zoneBounds, type Distance } from "../../lib/training";
+import { StravaLink } from "./Send";
 import { useHeart } from "./shared";
 
 /** "1:30:00", "1h30", "42:10" → seconds. */
@@ -101,6 +102,7 @@ export function Profile() {
       <button className="primary" type="submit">
         Enregistrer
       </button>
+      <StravaLink />
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DataContext } from "./context";
-import { demoActivities, demoDreamReport, demoEntries, demoHealth, demoHoldings, demoHydration, demoProfile, demoStreams, keepDemoStreams, demoTransactions } from "./demo";
+import { demoActivities, demoDreamReport, demoEntries, demoHealth, demoHoldings, demoHydration, demoPlan, demoProfile, demoStreams, keepDemoStreams, demoTransactions } from "./demo";
 import { mergeHistory } from "../import/history";
 import { accountHoldingId, trackerFor, type DataSource, type Entry, type Holding, type Transaction } from "./types";
 
@@ -11,6 +11,8 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   const [holdings, setHoldings] = useState(demoHoldings);
   const [activities, setActivities] = useState(demoActivities);
   const [profile, setProfile] = useState(demoProfile);
+  const [plan, setPlan] = useState(demoPlan);
+  const [stravaConnected, setStravaConnected] = useState(false);
   // A short fake load, so the demo also shows the loading state.
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -46,6 +48,20 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
       async loadStreams(id) {
         return demoStreams(id);
       },
+      plan,
+      async importPlan(items) {
+        setPlan((list) => [...list.filter((p) => !items.some((i) => i.id === p.id)), ...items]);
+      },
+      stravaConnected,
+      async connectStrava() {
+        setStravaConnected(true);
+      },
+      async sendToStrava(id) {
+        await new Promise((r) => setTimeout(r, 1200));
+        const next = id.replace("app_", "strava_");
+        setActivities((list) => list.map((a) => (a.id === id ? { ...a, id: next } : a)));
+        return next;
+      },
       async saveFeeling(id, feeling) {
         setActivities((list) => list.map((a) => (a.id === id ? { ...a, feeling } : a)));
       },
@@ -54,7 +70,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
         setActivities((list) => [
           {
             id, name, sport: "WeightTraining", date: start, distanceM: 0, durationS, elevationM: null, avgHr: null, maxHr: null, paceSecKm: 0, relativeEffort: null, report: null,
-            cadence: null, temperatureC: null, tags: [], description: null, location: null, laps: [], best: {}, hrHist: null, driftPct: null, feeling: { effort: null, pain }, strength: log,
+            cadence: null, temperatureC: null, tags: [], description: null, location: null, laps: [], best: {}, hrHist: null, driftPct: null, feeling: { effort: null, pain }, strength: log, sending: null,
           },
           ...list,
         ]);
@@ -127,7 +143,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
           for (const { streams, ...a } of items) {
             if (streams) keepDemoStreams(a.id, streams);
             const old = byId.get(a.id);
-            byId.set(a.id, { laps: [], best: {}, hrHist: null, driftPct: null, temperatureC: null, report: null, feeling: null, strength: null, ...old, ...a });
+            byId.set(a.id, { laps: [], best: {}, hrHist: null, driftPct: null, temperatureC: null, report: null, feeling: null, strength: null, sending: null, ...old, ...a });
           }
           return [...byId.values()].sort((a, b) => b.date.getTime() - a.date.getTime());
         });
@@ -157,7 +173,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
         setHoldings((list) => (list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? next : x)) : [...list, next]));
       },
     }),
-    [loading, entries, transactions, holdings, activities, profile],
+    [loading, entries, transactions, holdings, activities, profile, plan, stravaConnected],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

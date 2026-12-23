@@ -182,6 +182,16 @@ export interface Activity {
   feeling: Feeling | null;
   /** Guided strength or mobility session done in the app. */
   strength: StrengthLog | null;
+  /** Sending to Strava, for a session done in the app and not there yet. */
+  sending: { state: "sending" | "error"; error: string | null } | null;
+}
+
+/** A training session written in the calendar, as it stands there: lib/plan.ts reads it. */
+export interface PlannedSession {
+  id: string;
+  title: string;
+  description: string | null;
+  start: Date;
 }
 
 export interface Feeling {
@@ -198,6 +208,8 @@ export interface StrengthSet {
   reps: number | null;
   seconds: number | null;
   weightKg: number | null;
+  /** When it ended, in ms. */
+  at?: number;
 }
 
 export interface StrengthLog {
@@ -253,9 +265,9 @@ export interface HealthDay {
 export const isRun = (a: Pick<Activity, "sport">) => ["Run", "TrailRun", "VirtualRun"].includes(a.sport);
 
 /** An activity read from an export, before it is stored. */
-export type ImportedActivity = Omit<Activity, "report" | "feeling" | "strength" | keyof ActivityDetail | "temperatureC"> &
+export type ImportedActivity = Omit<Activity, "report" | "feeling" | "strength" | "sending" | keyof ActivityDetail | "temperatureC"> &
   // Only what the export holds: an import without details must not erase those already stored.
-  Partial<ActivityDetail & { temperatureC: number; streams: Streams }> & {
+  Partial<ActivityDetail & { temperatureC: number; streams: Partial<Streams> }> & {
     source: "strava";
     elapsedS: number;
     calories: number | null;
@@ -290,8 +302,17 @@ export interface DataSource {
   /** Heart rates, goal and official times; null until typed. */
   profile: AthleteProfile | null;
   saveProfile(profile: AthleteProfile): Promise<void>;
+  /** Training sessions of the calendar, kept up to date by the evening routine. */
+  plan: PlannedSession[];
+  importPlan(items: PlannedSession[]): Promise<void>;
+  /** True once the app may send strength sessions to Strava. */
+  stravaConnected: boolean;
+  /** Opens Strava's consent page (leaves the app, comes back on the profile). */
+  connectStrava(): Promise<void>;
+  /** Sends a strength session done in the app; returns its new id. */
+  sendToStrava(id: string): Promise<string>;
   /** Curves of one session; null when they were never sent. */
-  loadStreams(id: string): Promise<Streams | null>;
+  loadStreams(id: string): Promise<Partial<Streams> | null>;
   saveFeeling(id: string, feeling: Feeling): Promise<void>;
   /** Stores a guided session among the activities; returns its id. */
   saveStrength(session: { name: string; start: Date; durationS: number; log: StrengthLog; pain: number | null }): Promise<string>;

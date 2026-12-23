@@ -21,9 +21,13 @@ import {
   timeInZones,
   titleOf,
   ZONE_NAMES,
+  zoneBounds,
   type Finding,
   type Heart,
 } from "../../lib/training";
+import { RouteMap } from "../../components/RouteMap";
+import { planCovers, ScoreCard, usePlan } from "./Plan";
+import { SendCard } from "./Send";
 import { kindName, KIND_TONE, useHeart, useOpenSession } from "./shared";
 
 const longDay = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
@@ -222,7 +226,7 @@ export function Session({ id }: { id: string }) {
   const { route, navigate } = useRoute();
   const h = useHeart();
   const a = activities.find((x) => x.id === id);
-  const [streams, setStreams] = useState<Streams | null>(null);
+  const [streams, setStreams] = useState<Partial<Streams> | null>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     let live = true;
@@ -237,7 +241,11 @@ export function Session({ id }: { id: string }) {
     // The loader is recreated on every data change: only the session matters.
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const data = useMemo(() => (streams ? curves(streams) : []), [streams]);
+  const full = streams?.t?.length ? (streams as Streams) : null;
+  const data = useMemo(() => (full ? curves(full) : []), [full]);
+  const { plan, matches } = usePlan();
+  const bounds = useMemo(() => zoneBounds(h), [h]);
+  const starts = useMemo(() => (a && ["intervals", "tempo"].includes(kindOf(a, h)) ? repetitions(a.laps).map((r) => ({ startS: r.endS - r.s })) : []), [a, h]);
   if (!a) return <p className="empty">Séance introuvable.</p>;
 
   const kind = kindOf(a, h);
@@ -247,6 +255,7 @@ export function Session({ id }: { id: string }) {
   const zoneTotal = zones?.reduce((x, y) => x + y, 0) ?? 0;
   const reps = kind === "intervals" || kind === "tempo" ? repetitions(a.laps) : [];
   const bands = reps.map((r): [number, number] => [(r.endS - r.s) / 60, r.endS / 60]);
+  const match = matches.get(a.id);
   const morning = health.find((d) => d.day === dayKey(a.date));
   const stats: { label: string; value: string; unit?: string }[] = [
     ...(a.distanceM > 0 ? [{ label: "Distance", value: formatKm(a.distanceM), unit: "km" }] : []),
@@ -277,15 +286,19 @@ export function Session({ id }: { id: string }) {
         <span className="pill" style={{ ["--tone" as string]: KIND_TONE[kind] }}>
           {kindName(a, kind)}
         </span>
+        {run && !match && kind !== "race" && planCovers(plan, a.date) && <span className="pill">Séance libre</span>}
         <span className="secondary">
           {capitalize(longDay.format(a.date))}, {formatTime(a.date)}
           {a.temperatureC !== null && ` · ${a.temperatureC} °C`}
         </span>
       </p>
+      {a.strength && <SendCard a={a} />}
       {a.description && <p className="session-note">« {a.description} »</p>}
 
+      {match && <ScoreCard a={a} match={match} />}
+
       {lessons.length > 0 && (
-        <div className="card">
+        <div className="card" style={{ marginTop: match ? 12 : 0 }}>
           <p className="card-title">À retenir</p>
           <ul className="lessons">
             {lessons.map((f) => {
@@ -334,7 +347,9 @@ export function Session({ id }: { id: string }) {
         </section>
       )}
 
-      <Laps a={a} h={h} streams={streams} />
+      <Laps a={a} h={h} streams={full} />
+
+      {streams?.poly && <RouteMap streams={streams} zoneBounds={bounds} reps={starts} />}
 
       {data.length > 0 && (
         <section className="section">

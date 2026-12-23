@@ -45,10 +45,17 @@ export const ingestPayload = z.discriminatedUnion("type", [
     sleep: z.union([z.string().max(50_000), z.array(z.string().max(500)).max(500)]).optional(),
     restingHr: z.union([z.number(), z.string().max(40)]).optional(),
   }),
+  // Planned training sessions, read from the calendar by the evening routine. The window is replaced as a whole.
+  z.object({
+    type: z.literal("plan"),
+    from: z.string().min(10),
+    to: z.string().min(10),
+    events: z.array(z.object({ id: z.string().min(1).max(300), title: z.string().min(1).max(300), description: z.string().max(8000).nullish(), start: z.string().min(10) })).max(200),
+  }),
   // New Strava activities, sent by the morning routine (same format as the history import).
   z.object({ type: z.literal("activities"), activities: z.array(stravaActivity).max(200) }),
 ]);
 
 export type IngestPayload = z.infer<typeof ingestPayload>;
 /** What the Action Button and Apple Pay send: one document each. */
-export type CapturePayload = Exclude<IngestPayload, { type: "health" | "activities" }>;
+export type CapturePayload = Exclude<IngestPayload, { type: "health" | "activities" | "plan" }>;

@@ -1,7 +1,7 @@
 /**
  * Guided strength and mobility sessions: exercises, drawings, and the list of steps the
  * player walks through. Drawings and texts come from docs/sport-renfo.md.
- * `strava` is the exercise's identifier in Strava's strength training format.
+ * Strava's identifiers for them are in functions/src/sport/exercises.ts.
  */
 type Point = [number, number];
 type Joint = "H" | "N" | "P" | "E1" | "H1" | "E2" | "H2" | "K1" | "F1" | "K2" | "F2";
@@ -10,7 +10,6 @@ type Pose = Record<Joint, Point> & { M?: Point };
 export interface Exercise {
   id: string;
   name: string;
-  strava: string;
   /** One of the two: a number of repetitions, or seconds to hold. */
   reps?: number;
   holdS?: number;
@@ -38,7 +37,6 @@ export const EXERCISES: Record<string, Exercise> = {
   m1: {
     id: "m1",
     name: "Chat-vache",
-    strava: "CAT_COW",
     reps: 8,
     figure: {
       a: {
@@ -82,7 +80,6 @@ export const EXERCISES: Record<string, Exercise> = {
   m2: {
     id: "m2",
     name: "Fente + rotation",
-    strava: "WORLDS_GREATEST_STRETCH",
     reps: 4,
     sided: true,
     figure: {
@@ -101,7 +98,6 @@ export const EXERCISES: Record<string, Exercise> = {
   m3: {
     id: "m3",
     name: "Hanches 90/90",
-    strava: "NINETY_NINETY_HIP_ROLLS",
     reps: 8,
     top: true,
     figure: {
@@ -120,7 +116,6 @@ export const EXERCISES: Record<string, Exercise> = {
   m4: {
     id: "m4",
     name: "Genou au mur",
-    strava: "TOES_AGAINST_WALL_CALF_STRETCH",
     reps: 10,
     sided: true,
     figure: {
@@ -140,7 +135,6 @@ export const EXERCISES: Record<string, Exercise> = {
   a1: {
     id: "a1",
     name: "Box jumps",
-    strava: "BOX_JUMP",
     reps: 4,
     sets: 4,
     restS: 90,
@@ -161,7 +155,6 @@ export const EXERCISES: Record<string, Exercise> = {
   a2: {
     id: "a2",
     name: "Squat bulgare",
-    strava: "DUMBBELL_BULGARIAN_SPLIT_SQUATS",
     reps: 8,
     sets: 3,
     restS: 60,
@@ -180,7 +173,6 @@ export const EXERCISES: Record<string, Exercise> = {
   a3: {
     id: "a3",
     name: "Soulevé de terre roumain sur une jambe",
-    strava: "SINGLE_LEG_ROMANIAN_DEADLIFTS",
     reps: 8,
     sets: 3,
     restS: 60,
@@ -202,7 +194,6 @@ export const EXERCISES: Record<string, Exercise> = {
   a4: {
     id: "a4",
     name: "Mollets sur une jambe",
-    strava: "SINGLE_LEG_STANDING_CALF_RAISE",
     reps: 12,
     sets: 3,
     restS: 45,
@@ -221,7 +212,6 @@ export const EXERCISES: Record<string, Exercise> = {
   a5: {
     id: "a5",
     name: "Copenhague, genou",
-    strava: "SL_COPENHAGEN_PLANK",
     holdS: 20,
     sets: 3,
     restS: 45,
@@ -243,7 +233,6 @@ export const EXERCISES: Record<string, Exercise> = {
   b1: {
     id: "b1",
     name: "Pogos",
-    strava: "POGO_JUMPS",
     reps: 15,
     sets: 3,
     restS: 60,
@@ -260,7 +249,6 @@ export const EXERCISES: Record<string, Exercise> = {
   b2: {
     id: "b2",
     name: "Bondissements",
-    strava: "PLYO_GENERIC",
     reps: 6,
     sets: 4,
     restS: 75,
@@ -279,7 +267,6 @@ export const EXERCISES: Record<string, Exercise> = {
   b3: {
     id: "b3",
     name: "Sauts sur un pied avec élan",
-    strava: "PLYO_GENERIC",
     reps: 3,
     sets: 4,
     restS: 60,
@@ -301,7 +288,6 @@ export const EXERCISES: Record<string, Exercise> = {
   b4: {
     id: "b4",
     name: "Descente de marche lente",
-    strava: "STEP_DOWN",
     reps: 8,
     sets: 3,
     restS: 45,
@@ -319,7 +305,6 @@ export const EXERCISES: Record<string, Exercise> = {
   b5: {
     id: "b5",
     name: "Nordic ischios",
-    strava: "NORDIC_CURL",
     reps: 5,
     sets: 3,
     restS: 90,
@@ -340,7 +325,6 @@ export const EXERCISES: Record<string, Exercise> = {
   b6: {
     id: "b6",
     name: "Gainage latéral",
-    strava: "SIDE_PLANK",
     holdS: 30,
     sets: 3,
     restS: 45,
@@ -361,7 +345,6 @@ export const EXERCISES: Record<string, Exercise> = {
   iso: {
     id: "iso",
     name: "Pont sur une jambe, tenu",
-    strava: "SL_ISO_HAMSTRING_HOLD",
     holdS: 30,
     sets: 5,
     restS: 60,

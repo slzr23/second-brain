@@ -9,6 +9,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // The bank and Strava come back through /api/…: the server must answer, not the cached page.
+      workbox: { navigateFallbackDenylist: [/^\/api\//] },
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
         name: "Second cerveau",

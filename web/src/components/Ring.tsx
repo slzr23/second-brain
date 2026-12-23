@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 
 /** Apple Fitness-style progress ring. `progress` may exceed 1; the ring then stays full. */
-export function Ring({ progress, label, size = 88, stroke = 12 }: { progress: number; label: string; size?: number; stroke?: number }) {
+export function Ring({ progress, label, text, size = 88, stroke = 12 }: { progress: number; label: string; /** Instead of the percentage. */ text?: string; size?: number; stroke?: number }) {
   const r = (size - stroke) / 2;
   const clamped = Math.max(0, Math.min(progress, 1));
 
@@ -29,7 +29,7 @@ export function Ring({ progress, label, size = 88, stroke = 12 }: { progress: nu
         fill="var(--label)"
         style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
       >
-        {Math.round(progress * 100)} %
+        {text ?? `${Math.round(progress * 100)} %`}
       </text>
     </svg>
   );

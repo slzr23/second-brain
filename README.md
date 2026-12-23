@@ -72,7 +72,9 @@ Tout est rangé sous `users/{uid}` :
 | `accounts`, `holdings` | Comptes, livrets, positions | Synchro banque, cours |
 | `netWorth` | Patrimoine jour par jour | Function quotidienne |
 | `activities` | Séances : résumé, tours, temps par FC, ressenti, renfo guidé | Routine Strava, import, app |
-| `activityStreams` | Courbes d'une séance (allure, FC, cadence) | Routine Strava, import |
+| `activityStreams` | Courbes et tracé d'une séance (allure, FC, cadence, parcours) | Routine Strava, import |
+| `plan` | Séances prévues dans Google Agenda | Routine Strava, import |
+| `strava` | Connecté à Strava ou non ; les jetons sont dans `private`, illisible depuis l'app | Fonctions |
 | `profile/athlete` | FC max, FC au repos, prochaine course | App |
 | `dailyHealth` | Sommeil, FC au repos | Apple Santé |
 | `weeklyStats` | Agrégats de la semaine, prêts à afficher | Function |
@@ -109,7 +111,7 @@ echo "OWNER_UID=<uid>" > functions/.env.<id-du-projet>
 firebase deploy --only functions
 ```
 
-Ensuite, configure les raccourcis iPhone : [docs/action-button.md](docs/action-button.md).
+Ensuite, configure les raccourcis iPhone : [docs/action-button.md](docs/action-button.md). Pour envoyer les séances de renfo sur Strava : [docs/strava.md](docs/strava.md).
 
 ### Tests
 

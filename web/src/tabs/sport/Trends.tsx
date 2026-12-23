@@ -25,6 +25,7 @@ import {
   type Distance,
 } from "../../lib/training";
 import { MonthCard, PaceVerdict } from "./Home";
+import { PlanTrend } from "./Plan";
 import { SportSwitch, useHeart } from "./shared";
 
 const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "numeric" });
@@ -387,6 +388,7 @@ export function Trends() {
       </section>
       <Volume />
       <Load />
+      <PlanTrend />
       <Races />
       <Health />
     </>

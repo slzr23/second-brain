@@ -119,7 +119,7 @@ export const bankCallback = onRequest({ secrets: [ENABLE_BANKING_KEY], cors: fal
 
 /** Every morning: yesterday's lines and the balances, then their categories, before you open the app. */
 export const bankSync = onSchedule(
-  { schedule: "15 6 * * *", timeZone: "Europe/Paris", retryCount: 1, secrets: [ENABLE_BANKING_KEY, ANTHROPIC_API_KEY], timeoutSeconds: 300 },
+  { schedule: "15 6 * * *", timeZone: "Europe/Paris", retryCount: 1, secrets: ANTHROPIC_API_KEY ? [ENABLE_BANKING_KEY, ANTHROPIC_API_KEY] : [ENABLE_BANKING_KEY], timeoutSeconds: 300 },
   async () => {
     const uid = OWNER_UID.value();
     if (!uid || !ENABLE_BANKING_APP_ID.value()) {

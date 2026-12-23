@@ -10,7 +10,7 @@ const daysAgo = (days: number, hour = 12, minute = 0) => {
   return d;
 };
 
-export { demoActivities, demoHealth, demoProfile, demoStreams, keepDemoStreams } from "./demoSport";
+export { demoActivities, demoHealth, demoPlan, demoProfile, demoStreams, keepDemoStreams } from "./demoSport";
 
 export const demoEntries: Entry[] = [
   {

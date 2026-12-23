@@ -6,7 +6,9 @@ Dernière mise à jour : 23 décembre 2026
 
 ## 🙋 À faire de mon côté
 
-- [ ] Sport : déployer (hosting, functions, règles), importer le fichier des séances détaillées, remplir « Mon profil », compléter la routine Strava ([docs/sante.md](sante.md), partie 3)
+- [ ] Sport : déployer (hosting, functions, règles), importer le fichier des séances avec parcours et plan, remplir « Mon profil »
+- [ ] Sport : ajouter le connecteur Google Agenda et les deux paragraphes à la routine Strava ([docs/sante.md](sante.md), partie 3)
+- [ ] Sport : créer l'application Strava et la connecter, pour envoyer le renfo ([docs/strava.md](strava.md))
 - [x] Autoriser `slzr-4701d.web.app` dans l'environnement cloud : la routine Strava envoie les sorties (testée le 20 novembre)
 - [x] Raccourci « Santé du matin » : nuit et FC au repos arrivent (testé le 20 novembre)
 - [x] Automatisation « Santé du matin » à 9 h
@@ -28,7 +30,7 @@ Dernière mise à jour : 23 décembre 2026
 
 ## 📋 À venir, dans l'ordre
 
-1. **Finance : catégories automatiques et tri par Claude.** *Code prêt le 20 novembre (fonction `classifyNow`, tri après la synchro du matin, cartes à glisser, catégorie modifiable d'un geste) ; en attente de la clé API Anthropic (`firebase functions:secrets:set ANTHROPIC_API_KEY`) pour être déployé.* Chaque dépense reçoit une catégorie déduite du marchand ou du libellé (Courses, Sorties, Transport, Logement et factures, Abonnements, Santé, Shopping, Loisirs et sport, Voyages, Autres), corrigeable d'un geste. Claude propose aussi la nécessité (essentiel, social, superflu) ; l'historique (~870) se trie carte par carte en glissant (inspiré du *Swipe deck* de bencho.dev). Urgent : la synchro bancaire n'a pas les catégories de la banque, 30 dépenses sur 47 de novembre sont à trier.
+1. **Finance : catégories automatiques et tri par Claude.** *Code prêt le 20 novembre (fonction `classifyNow`, tri après la synchro du matin, cartes à glisser, catégorie modifiable d'un geste) ; en attente de la clé API Anthropic : `CLAUDE_SORT=on` dans `functions/.env.slzr-4701d`, puis `firebase functions:secrets:set ANTHROPIC_API_KEY`. Sans elle, tout le reste se déploie et les habitudes trient seules.* Chaque dépense reçoit une catégorie déduite du marchand ou du libellé (Courses, Sorties, Transport, Logement et factures, Abonnements, Santé, Shopping, Loisirs et sport, Voyages, Autres), corrigeable d'un geste. Claude propose aussi la nécessité (essentiel, social, superflu) ; l'historique (~870) se trie carte par carte en glissant (inspiré du *Swipe deck* de bencho.dev). Urgent : la synchro bancaire n'a pas les catégories de la banque, 30 dépenses sur 47 de novembre sont à trier.
 
 2. **Finance : catégorie Loyer et « Il te reste » à vérifier.**
    - Une catégorie *Loyer*, distincte de *Logement et factures*, qui reconnaît seule le virement mensuel au propriétaire (même bénéficiaire, même montant chaque mois).
@@ -51,17 +53,14 @@ Dernière mise à jour : 23 décembre 2026
    - Compte rendu à la fin du livre, dicté ou écrit ; Claude peut aider à le structurer (idées clés, citations, ce que j'en retiens).
 
 7. **Sport : compléter la page d'analyse.** La page existe, sans IA (voir « Fait »). Cahier des charges : [docs/sport-analyse.md](sport-analyse.md). Il reste :
-   - la séance prévue, lue dans Google Agenda, pour la frise prévu/réalisé et le score de respect sur 10 ;
-   - la carte du tracé, et le contrôle du GPS (piste, sauts de position) ;
+   - le contrôle du GPS (piste, sauts de position) ;
    - le texte de Claude (verdict, consigne pour la prochaine séance) et les propositions d'ajustement dans Google Agenda : *en attente de ma décision sur l'API Anthropic*.
 
-8. **Sport : envoyer les séances de renfo sur Strava.** Le lecteur et l'historique sont faits (voir « Fait »). Cahier des charges : [docs/sport-renfo.md](sport-renfo.md). Il reste l'envoi au format JSON de Strava, en écriture seule, secrets côté Cloud Functions, rangé sous l'identifiant Strava pour ne pas créer de doublon, avec un bouton « Réessayer ». De mon côté : créer l'application sur l'API Strava.
+8. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
 
-9. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
+9. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
 
-10. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
-
-11. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
+10. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
 
 ### Plus tard
 
@@ -93,6 +92,15 @@ Dernière mise à jour : 23 décembre 2026
 - [ ] Mettre à jour les captures d'écran du README avec la nouvelle partie Finance
 
 ## ✅ Fait
+
+**Sport : plan, parcours et envoi sur Strava** (23 décembre)
+- Prochaine séance du plan sur le résumé, avec ses consignes et l'avancement de la semaine
+- Note sur 10 de chaque sortie prévue dans Google Agenda, calculée sans IA : structure, allures, FC, récupérations, échauffement, durée ; ce qui n'est pas lisible dans le plan ne compte pas
+- Frise prévu / réalisé des séances de fractionné, répétitions en vert, orange ou rouge
+- « Respect du plan » sur 28 jours dans les tendances : sorties faites, note moyenne, point qui coûte le plus
+- Parcours sur fond OpenStreetMap, coloré par allure ou par FC, répétitions numérotées ; chargé seulement quand on l'ouvre
+- Renfo guidé envoyé sur Strava en fin de séance, en écriture seule, avec « Réessayer » et sans doublon
+- Déploiement des fonctions possible sans clé Anthropic
 
 **Sport : résumé, tendances et analyse des séances, sans IA** (23 décembre)
 - Trois parties : *Résumé*, *Tendances*, *Séances* ; seulement les 3 dernières séances sur le résumé, l'historique complet par mois avec un filtre par type

@@ -1,6 +1,6 @@
 import type { Lap, Streams } from "../../../functions/src/sport/detail";
 import { cardiacDrift } from "../../../functions/src/sport/detail";
-import type { Activity, AthleteProfile, HealthDay } from "./types";
+import type { Activity, AthleteProfile, HealthDay, PlannedSession } from "./types";
 
 /**
  * Five months of invented training: footings that slowly get faster at equal heart
@@ -42,10 +42,36 @@ export const demoHealth: HealthDay[] = Array.from({ length: 90 }, (_, i) => {
 });
 const nightBefore = (days: number) => demoHealth[days]?.sleep?.asleepMin ?? 430;
 
-const streams = new Map<string, Streams>();
+const streams = new Map<string, Partial<Streams>>();
 export const demoStreams = (id: string) => streams.get(id) ?? null;
 
-export const keepDemoStreams = (id: string, s: Streams) => streams.set(id, s);
+export const keepDemoStreams = (id: string, s: Partial<Streams>) => streams.set(id, s);
+
+/** An invented loop along the Seine, as long as the run. */
+function loop(meters: number): string {
+  const out: [number, number][] = [];
+  const size = meters / 111_000 / 6.6;
+  for (let i = 0; i <= 90; i++) {
+    const a = (i / 90) * 2 * Math.PI;
+    const r = size * (1 + 0.22 * Math.sin(3 * a) + 0.1 * Math.cos(5 * a));
+    out.push([48.853 + r * Math.sin(a) * 0.75, 2.35 + (r * Math.cos(a) * 1.35) / Math.cos((48.85 * Math.PI) / 180)]);
+  }
+  let [lat, lng] = [0, 0];
+  const encode = (v: number) => {
+    let n = v < 0 ? ~(v << 1) : v << 1;
+    let s = "";
+    for (; n >= 32; n >>= 5) s += String.fromCharCode((32 | (n & 31)) + 63);
+    return s + String.fromCharCode(n + 63);
+  };
+  return out
+    .map(([y, x]) => {
+      const [iy, ix] = [Math.round(y * 1e5), Math.round(x * 1e5)];
+      const s = encode(iy - lat) + encode(ix - lng);
+      [lat, lng] = [iy, ix];
+      return s;
+    })
+    .join("");
+}
 
 interface Block {
   m: number;
@@ -83,7 +109,7 @@ function run(id: string, name: string, days: number, hour: number, blocks: Block
     d += b.m;
     laps.push({ m: b.m, s: seconds, e: seconds, hr: Math.round(start.sum / start.n), max: Math.round(start.max), cad: Math.round(164 + (330 - b.pace) * 0.12) });
   }
-  streams.set(id, s);
+  streams.set(id, { ...s, poly: loop(d) });
   return {
     id,
     name,
@@ -108,6 +134,7 @@ function run(id: string, name: string, days: number, hour: number, blocks: Block
     driftPct: cardiacDrift(s),
     feeling: null,
     strength: null,
+    sending: null,
     ...extra,
   };
 }
@@ -178,3 +205,23 @@ export const demoProfile: AthleteProfile = {
   goal: { name: "Semi de printemps", date: key(raceDay), distance: "half", targetS: 93 * 60 },
   records: {},
 };
+
+/** Six weeks of plan, written the way a calendar holds it; the two next sessions are to come. */
+export const demoPlan: PlannedSession[] = Array.from({ length: 49 }, (_, i) => 42 - i).flatMap((days): PlannedSession[] => {
+  const date = at(days, 18, 30);
+  const week = Math.min(12, 7 - Math.ceil(days / 7));
+  const head = `Plan Semi – Sem ${week}/14`;
+  const one = (title: string, text: string) => [{ id: `plan_${days}`, title, description: `${head}\n\n${text}`, start: date }];
+  switch (date.getDay()) {
+    case 1:
+      return one("🏃 Footing 45 min EF", "45 min en EF, entre 5:45 et 6:15/km, FC sous 150.");
+    case 3:
+      return days % 14 < 7
+        ? one("🔑 Seuil 3 × 2 km", "12 min échauffement + gammes\n3 × 2 km à 4:02-4:06/km, récup 2 min en trottinant\n10 min retour au calme\n\nFC sous 184 en fin de bloc.")
+        : one("⚡ VMA 6 × 800 m", "12 min échauffement + gammes\n6 × 800 m à 3:50-3:54/km, récup 2 min en trottinant\n10 min retour au calme");
+    case 0:
+      return one("🏃 Sortie longue 1h30 EF", "1h30 en EF, entre 5:40 et 6:10/km, FC sous 152.");
+    default:
+      return [];
+  }
+});

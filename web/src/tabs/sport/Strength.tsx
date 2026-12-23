@@ -286,7 +286,7 @@ function beep() {
 const SIDE = { left: "gauche", right: "droit" } as const;
 
 function Player({ progress, onChange, onClose, onEnd }: { progress: Progress; onChange: (p: Progress) => void; onClose: () => void; onEnd: () => void }) {
-  const { activities, saveStrength } = useData();
+  const { activities, saveStrength, stravaConnected, sendToStrava } = useData();
   const session = sessionById(progress.session)!;
   const step: Step | undefined = progress.steps[progress.index];
   const exercise = step ? EXERCISES[step.exercise] : null;
@@ -334,6 +334,7 @@ function Player({ progress, onChange, onClose, onEnd }: { progress: Progress; on
       reps: step.reps === null ? null : reps,
       seconds,
       weightKg: exercise?.weighted && weight > 0 ? weight : null,
+      at: Date.now(),
     };
     onChange({ ...progress, sets: [...progress.sets, set], index: progress.index + 1 });
     setHold(null);
@@ -357,15 +358,23 @@ function Player({ progress, onChange, onClose, onEnd }: { progress: Progress; on
   const save = async () => {
     setSaving(true);
     try {
-      await saveStrength({
+      const saved = saveStrength({
         name: session.name,
         start: new Date(progress.start),
         durationS: Math.round((Date.now() - progress.start) / 1000),
         log: { session: session.id, sets: progress.sets },
         pain,
       });
-      toast.success(`${session.name} enregistré`);
+      // Without network the write waits for ever: say so rather than spin. Trying again writes the same document.
+      const id = await Promise.race([saved, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("pas de réseau")), 12_000))]);
       onEnd();
+      if (!stravaConnected) return void toast.success(`${session.name} enregistré`);
+      // The session is safe: sending goes on in the background.
+      toast.promise(sendToStrava(id), {
+        loading: "Envoi sur Strava…",
+        success: `${session.name} envoyé sur Strava`,
+        error: (e: Error) => `Enregistré ici, pas sur Strava : ${e.message}. Réessaie depuis la séance.`,
+      });
     } catch (e) {
       setSaving(false);
       toast.error(`Non enregistré : ${(e as Error).message}. Ta séance est gardée, réessaie.`);
@@ -423,7 +432,7 @@ function Player({ progress, onChange, onClose, onEnd }: { progress: Progress; on
         <footer className="player-foot">
           {progress.sets.length > 0 && (
             <button className="primary" disabled={saving} onClick={save}>
-              {saving ? "Enregistrement…" : "Terminer"}
+              {saving ? "Enregistrement…" : stravaConnected ? "Terminer et envoyer sur Strava" : "Terminer"}
             </button>
           )}
           <button className="quiet" onClick={() => (quitting ? onEnd() : setQuitting(true))}>

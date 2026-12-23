@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TIME_ZONE } from "../lib/week";
-import { readDetail, readStreams } from "./detail";
+import { readDetail, readStreams, withRoute } from "./detail";
 
 /**
  * Same format as the Strava history import (web/src/import/strava.ts): the morning
@@ -28,6 +28,7 @@ export const stravaActivity = z.object({
   description: z.string().max(5000).nullish(),
   temperatureC: num,
   /** Raw answers of the connector's get_activity_performance and get_activity_streams, sent as they are. */
+  polyline: z.string().max(60_000).nullish(),
   performance: z.record(z.string(), z.unknown()).nullish(),
   streams: z.record(z.string(), z.unknown()).nullish(),
 });
@@ -84,6 +85,6 @@ export function toActivityDoc(a: StravaActivity) {
       ...(detail ?? {}),
     },
     /** Curves, kept apart: only the page of one session reads them. */
-    streams: readStreams(a.streams),
+    streams: withRoute(readStreams(a.streams), a.polyline),
   };
 }

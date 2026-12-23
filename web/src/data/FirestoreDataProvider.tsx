@@ -24,7 +24,7 @@ import { db, functions } from "../lib/firebase";
 import { DataContext } from "./context";
 import { mergeHistory } from "../import/history";
 import type { DaySnapshot } from "../lib/finance";
-import { accountHoldingId, isRun, trackerFor, type Activity, type AthleteProfile, type BankStatus, type DataSource, type DreamReport, type Entry, type HealthDay, type HydrationDay, type Holding, type HoldingInput, type Streams, type Transaction, type WeekStats } from "./types";
+import { accountHoldingId, isRun, trackerFor, type Activity, type AthleteProfile, type BankStatus, type DataSource, type DreamReport, type Entry, type HealthDay, type HydrationDay, type Holding, type HoldingInput, type PlannedSession, type Streams, type Transaction, type WeekStats } from "./types";
 
 const toDate = (value: unknown) => (value instanceof Timestamp ? value.toDate() : new Date());
 
@@ -95,7 +95,10 @@ const mapActivity = (id: string, d: DocumentData): Activity => ({
   driftPct: d.driftPct ?? null,
   feeling: d.feeling ?? null,
   strength: d.strength ?? null,
+  sending: d.source === "app" && d.strava?.state ? { state: d.strava.state, error: d.strava.error ?? null } : null,
 });
+
+const mapPlanned = (id: string, d: DocumentData): PlannedSession => ({ id, title: d.title ?? "", description: d.description ?? null, start: toDate(d.start) });
 
 const mapProfile = (d: DocumentData): AthleteProfile => ({ maxHr: d.maxHr ?? null, restHr: d.restHr ?? null, goal: d.goal ?? null, records: d.records ?? {} });
 
@@ -155,6 +158,9 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
   const health = useLiveCollection(uid, "health", "day", mapHealth, 400);
   // The whole history (a few hundred documents): weekly averages and records need it.
   const activities = useLiveCollection(uid, "activities", "date", mapActivity, 1000);
+  const plan = useLiveCollection(uid, "plan", "start", mapPlanned, 400);
+  const [stravaConnected, setStravaConnected] = useState(false);
+  useEffect(() => onSnapshot(doc(db, "users", uid, "strava", "connection"), (snap) => setStravaConnected(snap.exists())), [uid]);
   const reports = useLiveCollection(uid, "dreamReports", "weekId", mapReport, 1);
   const holdings = useLiveCollection(uid, "holdings", "group", mapHolding);
   const [week, setWeek] = useState<WeekStats | null>(null);
@@ -189,7 +195,22 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
       },
       async loadStreams(id) {
         const snap = await getDoc(doc(db, "users", uid, "activityStreams", id));
-        return snap.exists() ? (snap.data() as Streams) : null;
+        return snap.exists() ? (snap.data() as Partial<Streams>) : null;
+      },
+      plan: plan ?? [],
+      async importPlan(items) {
+        const batch = writeBatch(db);
+        for (const { id, start, ...p } of items) batch.set(doc(db, "users", uid, "plan", id), { ...p, start: Timestamp.fromDate(start), updatedAt: serverTimestamp() });
+        await batch.commit();
+      },
+      stravaConnected,
+      async connectStrava() {
+        const { data } = await httpsCallable<void, { url: string }>(functions, "stravaConnect")();
+        window.location.href = data.url;
+      },
+      async sendToStrava(id) {
+        const { data } = await httpsCallable<{ id: string }, { id: string }>(functions, "stravaSend", { timeout: 95_000 })({ id });
+        return data.id;
       },
       async saveFeeling(id, feeling) {
         await updateDoc(doc(db, "users", uid, "activities", id), { feeling });
@@ -316,7 +337,7 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
             const data = { ...(known ? withoutEmpty(item) : item), date: Timestamp.fromDate(date), importedAt: serverTimestamp() };
             // mergeFields: what is not in the file stays (a report, how it felt, details already stored).
             batch.set(doc(db, "users", uid, "activities", id), data, { mergeFields: Object.keys(data) });
-            if (streams) batch.set(doc(db, "users", uid, "activityStreams", id), streams);
+            if (streams) batch.set(doc(db, "users", uid, "activityStreams", id), streams, { merge: true });
           }
           await batch.commit();
           onProgress?.(Math.min(i + 200, items.length));
@@ -346,7 +367,7 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
         });
       },
     }),
-    [uid, ownerName, weekId, entries, transactions, activities, reports, week, holdings, netWorthDays, hydration, health, bank, profile],
+    [uid, ownerName, weekId, entries, transactions, activities, reports, week, holdings, netWorthDays, hydration, health, bank, profile, plan, stravaConnected],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
