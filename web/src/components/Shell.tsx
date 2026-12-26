@@ -77,6 +77,7 @@ export function Shell({ demo, accountAction }: { demo: boolean; accountAction?: 
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
+              className="tab-content"
               key={loading ? "loading" : pageKey}
               initial={{ opacity: 0, x: subTitle ? 16 : 0, y: subTitle ? 0 : 6 }}
               animate={{ opacity: 1, x: 0, y: 0 }}
@@ -96,9 +97,7 @@ export function Shell({ demo, accountAction }: { demo: boolean; accountAction?: 
               const active = t.id === route.tab;
               return (
                 <button key={t.id} className="tab" aria-current={active ? "page" : undefined} onClick={() => navigate({ tab: t.id, path: [] })}>
-                  {active && (
-                    <motion.span layoutId="tab-highlight" className="tab-highlight" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />
-                  )}
+                  {active && <motion.span layoutId="tab-highlight" className="tab-highlight" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />}
                   <t.icon size={26} weight={active ? "fill" : "regular"} aria-hidden />
                   {t.label}
                 </button>

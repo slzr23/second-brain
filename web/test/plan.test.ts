@@ -107,6 +107,21 @@ describe("matching", () => {
     expect(m.get(b.id)!.partOf).toBe(a.id);
     expect(scoreSession(a, m.get(a.id)!)!.criteria.find((c) => c.name === "Durée")!.text).toContain("en 2 fois");
   });
+  it("matches two swapped sessions to the ones they replace", () => {
+    const [footing, workout] = [plan(8, "🏃 Footing 40 min EF", "40 min en EF, FC sous 150."), plan(9, "🔑 Seuil 3 × 2 km", "3 × 2 km à 4:00-4:05/km, récup 2 min")];
+    const [doneWorkout, doneFooting] = [run(8, { name: "w", tags: ["Workout"], durationS: 3400, paceSecKm: 290, avgHr: 165 }), run(9, { name: "f", durationS: 2400 })];
+    const m = matchPlan([footing, workout], [doneWorkout, doneFooting], h);
+    expect(m.get(doneWorkout.id)!.planned).toBe(workout);
+    expect(m.get(doneFooting.id)!.planned).toBe(footing);
+  });
+  it("gives no mark to a workout done where only a footing was planned", () => {
+    const a = run(8, { tags: ["Workout"], durationS: 3400, paceSecKm: 290 });
+    expect(matchPlan([plan(8, "🏃 Footing 40 min EF", "40 min en EF, FC sous 150.")], [a], h).size).toBe(0);
+  });
+  it("still compares a workout replaced by an easy run", () => {
+    const a = run(5, { durationS: 3000 });
+    expect(matchPlan([threshold], [a], h).get(a.id)!.planned).toBe(threshold);
+  });
   it("accepts a day's shift, not a run half as long", () => {
     expect(matchPlan([long], [run(11, { durationS: 4100 })], h).size).toBe(1);
     expect(matchPlan([long], [run(11, { durationS: 1800 })], h).size).toBe(0);

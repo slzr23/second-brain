@@ -26,6 +26,7 @@ import {
   type Heart,
 } from "../../lib/training";
 import { RouteMap } from "../../components/RouteMap";
+import { Segmented } from "../../components/Segmented";
 import { planCovers, ScoreCard, usePlan } from "./Plan";
 import { SendCard } from "./Send";
 import { kindName, KIND_TONE, useHeart, useOpenSession } from "./shared";
@@ -135,15 +136,19 @@ function Laps({ a, h, streams }: { a: Activity; h: Heart; streams: Streams | nul
   );
 }
 
+/** Comparable sessions with their pace: footings at equal heart rate, the rest on the pace of the work. */
+function comparable(a: Activity, activities: Activity[], h: Heart) {
+  const easy = ["easy", "long"].includes(kindOf(a, h));
+  const value = (x: Activity) => (easy ? paceAtReference(x, h) : (keyPace(x, h)?.pace ?? null));
+  const mine = value(a);
+  const rows = similarSessions(a, activities, h, 5).flatMap((o) => (value(o) ? [{ o, pace: value(o)! }] : []));
+  return { easy, mine, rows: mine ? rows : [] };
+}
+
 function Similar({ a, h }: { a: Activity; h: Heart }) {
   const { activities } = useData();
   const open = useOpenSession();
-  const others = useMemo(() => similarSessions(a, activities, h, 5), [a, activities, h]);
-  const easy = ["easy", "long"].includes(kindOf(a, h));
-  // Footings compare at equal heart rate; the rest on the pace of the work.
-  const value = (x: Activity) => (easy ? paceAtReference(x, h) : (keyPace(x, h)?.pace ?? null));
-  const mine = value(a);
-  const rows = others.flatMap((o) => (value(o) ? [{ o, pace: value(o)! }] : []));
+  const { easy, mine, rows } = useMemo(() => comparable(a, activities, h), [a, activities, h]);
   if (!mine || !rows.length) return null;
   return (
     <section className="section">
@@ -228,6 +233,7 @@ export function Session({ id }: { id: string }) {
   const a = activities.find((x) => x.id === id);
   const [streams, setStreams] = useState<Partial<Streams> | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [part, setPart] = useState<string>("bilan");
   useEffect(() => {
     let live = true;
     setStreams(null);
@@ -280,8 +286,13 @@ export function Session({ id }: { id: string }) {
     }
   };
 
+  const hasDetail = data.length > 0 || !!streams?.poly || (!!zones && zoneTotal > 0);
+  const hasContext = !!(morning && (morning.sleep || morning.restingHr)) || comparable(a, activities, h).rows.length > 0;
+  const parts = [{ id: "bilan", label: "Bilan" }, ...(hasDetail ? [{ id: "detail", label: "Détail" }] : []), ...(hasContext ? [{ id: "contexte", label: "Contexte" }] : [])];
+  const shown = parts.some((p) => p.id === part) ? part : "bilan";
+
   return (
-    <>
+    <div className="column-all">
       <p className="session-meta">
         <span className="pill" style={{ ["--tone" as string]: KIND_TONE[kind] }}>
           {kindName(a, kind)}
@@ -295,146 +306,163 @@ export function Session({ id }: { id: string }) {
       {a.strength && <SendCard a={a} />}
       {a.description && <p className="session-note">« {a.description} »</p>}
 
-      {match && <ScoreCard a={a} match={match} />}
-
-      {lessons.length > 0 && (
-        <div className="card" style={{ marginTop: match ? 12 : 0 }}>
-          <p className="card-title">À retenir</p>
-          <ul className="lessons">
-            {lessons.map((f) => {
-              const FindingIcon = ICON[f.tone];
-              return (
-                <li key={f.text} className={f.tone}>
-                  <FindingIcon size={20} weight="fill" aria-hidden />
-                  <span>{f.text}</span>
-                </li>
-              );
-            })}
-          </ul>
+      {parts.length > 1 && (
+        <div className="session-switch">
+          <Segmented id="session-part" label="Partie de la séance" options={parts} value={shown} onChange={setPart} />
         </div>
       )}
 
-      <div className="card" style={{ marginTop: 12 }}>
-        <div className="stats session-stats">
-          {stats.map((s) => (
-            <div key={s.label}>
-              <p className="stat-label">{s.label}</p>
-              <p className="stat-value">
-                {s.value}
-                {s.unit && <small>{s.unit}</small>}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <div className="session-panels">
+        <div className="panel" data-on={shown === "bilan"}>
+          {match && <ScoreCard a={a} match={match} />}
 
-      {a.strength && (
-        <section className="section">
-          <div className="section-header">
-            <h2>Exercices</h2>
-            <span className="secondary">{a.strength.sets.length} séries</span>
-          </div>
-          <ul className="list">
-            {summarizeSets(a.strength.sets).map((e) => (
-              <li key={e.id} className="list-row">
-                <span className="list-row-body">
-                  <span className="list-row-title">{e.name}</span>
-                  <span className="list-row-sub">{e.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <Laps a={a} h={h} streams={full} />
-
-      {streams?.poly && <RouteMap streams={streams} zoneBounds={bounds} reps={starts} />}
-
-      {data.length > 0 && (
-        <section className="section">
-          <div className="section-header">
-            <h2>Courbes</h2>
-          </div>
-          <div className="card">
-            {run && (
-              <>
-                <p className="curve-title">Allure</p>
-                <SessionCurve data={data} field="pace" color="var(--blue)" bands={bands} reversed format={(v) => `${formatPace(v)} /km`} />
-              </>
-            )}
-            <p className="curve-title">Fréquence cardiaque</p>
-            <SessionCurve data={data} field="hr" color="var(--red)" bands={bands} format={(v) => `${Math.round(v)} bpm`} />
-            <p className="hint" style={{ margin: "8px 0 0" }}>
-              Glisse ton doigt sur une courbe pour lire les deux au même moment.{bands.length > 0 && " Les bandes grises sont tes blocs rapides."}
-            </p>
-          </div>
-        </section>
-      )}
-
-      {zones && zoneTotal > 0 && (
-        <section className="section">
-          <div className="section-header">
-            <h2>Zones cardiaques</h2>
-          </div>
-          <div className="card">
-            <div className="stack" style={{ marginTop: 4 }} role="img" aria-label={zones.map((s, i) => `${ZONE_NAMES[i]} ${Math.round((s / zoneTotal) * 100)} %`).join(", ")}>
-              {zones.map((s, i) => s > 0 && <span key={i} className={`z${i + 1}`} style={{ flexGrow: s / zoneTotal }} />)}
-            </div>
-            <ul className="legend">
-              {zones.map(
-                (s, i) =>
-                  s > 0 && (
-                    <li key={i} className={`z${i + 1}`}>
-                      <span className="dot" />
-                      <span>{ZONE_NAMES[i]}</span>
-                      <span className="num">{formatDuration(s)}</span>
-                      <span className="pct num">{Math.round((s / zoneTotal) * 100)} %</span>
+          {lessons.length > 0 && (
+            <div className="card">
+              <p className="card-title">À retenir</p>
+              <ul className="lessons">
+                {lessons.slice(0, 3).map((f) => {
+                  const FindingIcon = ICON[f.tone];
+                  return (
+                    <li key={f.text} className={f.tone}>
+                      <FindingIcon size={20} weight="fill" aria-hidden />
+                      <span>{f.text}</span>
                     </li>
-                  ),
-              )}
-            </ul>
-            {!h.known && <p className="hint">Zones estimées depuis tes données. Pour des zones justes, renseigne ta FC max et ta FC au repos dans ton profil.</p>}
-          </div>
-        </section>
-      )}
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
-      <Similar a={a} h={h} />
-
-      {morning && (morning.sleep || morning.restingHr) && (
-        <section className="section">
-          <div className="section-header">
-            <h2>Ta santé ce matin-là</h2>
-          </div>
           <div className="card">
-            <div className="stats" style={{ marginTop: 0 }}>
-              {morning.sleep && (
-                <div>
-                  <p className="stat-label">Sommeil</p>
-                  <p className="stat-value">{formatDuration(morning.sleep.asleepMin * 60)}</p>
-                </div>
-              )}
-              {morning.sleep && morning.sleep.deepMin > 0 && (
-                <div>
-                  <p className="stat-label">Profond</p>
-                  <p className="stat-value">{formatDuration(morning.sleep.deepMin * 60)}</p>
-                </div>
-              )}
-              {morning.restingHr && (
-                <div>
-                  <p className="stat-label">FC au repos</p>
+            <div className="stats session-stats">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <p className="stat-label">{s.label}</p>
                   <p className="stat-value">
-                    {morning.restingHr}
-                    <small>bpm</small>
+                    {s.value}
+                    {s.unit && <small>{s.unit}</small>}
                   </p>
                 </div>
-              )}
+              ))}
             </div>
           </div>
-        </section>
-      )}
 
-      <FeelingCard a={a} />
+          {a.strength && (
+            <section className="section">
+              <div className="section-header">
+                <h2>Exercices</h2>
+                <span className="secondary">{a.strength.sets.length} séries</span>
+              </div>
+              <ul className="list">
+                {summarizeSets(a.strength.sets).map((e) => (
+                  <li key={e.id} className="list-row">
+                    <span className="list-row-body">
+                      <span className="list-row-title">{e.name}</span>
+                      <span className="list-row-sub">{e.text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <Laps a={a} h={h} streams={full} />
+          <FeelingCard a={a} />
+        </div>
+
+        {hasDetail && (
+          <div className="panel" data-on={shown === "detail"}>
+            {data.length > 0 && (
+              <section className="section" style={{ marginTop: 0 }}>
+                <div className="section-header">
+                  <h2>Courbes</h2>
+                </div>
+                <div className="card">
+                  {run && (
+                    <>
+                      <p className="curve-title">Allure</p>
+                      <SessionCurve data={data} field="pace" color="var(--blue)" bands={bands} reversed format={(v) => `${formatPace(v)} /km`} />
+                    </>
+                  )}
+                  <p className="curve-title">Fréquence cardiaque</p>
+                  <SessionCurve data={data} field="hr" color="var(--red)" bands={bands} format={(v) => `${Math.round(v)} bpm`} />
+                  <p className="hint" style={{ margin: "8px 0 0" }}>
+                    Glisse ton doigt sur une courbe pour lire les deux au même moment.{bands.length > 0 && " Les bandes grises sont tes blocs rapides."}
+                  </p>
+                </div>
+              </section>
+            )}
+
+            {streams?.poly && <RouteMap streams={streams} zoneBounds={bounds} reps={starts} />}
+
+            {zones && zoneTotal > 0 && (
+              <section className="section">
+                <div className="section-header">
+                  <h2>Zones cardiaques</h2>
+                </div>
+                <div className="card">
+                  <div className="stack" style={{ marginTop: 4 }} role="img" aria-label={zones.map((s, i) => `${ZONE_NAMES[i]} ${Math.round((s / zoneTotal) * 100)} %`).join(", ")}>
+                    {zones.map((s, i) => s > 0 && <span key={i} className={`z${i + 1}`} style={{ flexGrow: s / zoneTotal }} />)}
+                  </div>
+                  <ul className="legend">
+                    {zones.map(
+                      (s, i) =>
+                        s > 0 && (
+                          <li key={i} className={`z${i + 1}`}>
+                            <span className="dot" />
+                            <span>{ZONE_NAMES[i]}</span>
+                            <span className="num">{formatDuration(s)}</span>
+                            <span className="pct num">{Math.round((s / zoneTotal) * 100)} %</span>
+                          </li>
+                        ),
+                    )}
+                  </ul>
+                  {!h.known && <p className="hint">Zones estimées depuis tes données. Pour des zones justes, renseigne ta FC max et ta FC au repos dans ton profil.</p>}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {hasContext && (
+          <div className="panel" data-on={shown === "contexte"}>
+            <Similar a={a} h={h} />
+
+            {morning && (morning.sleep || morning.restingHr) && (
+              <section className="section">
+                <div className="section-header">
+                  <h2>Ta santé ce matin-là</h2>
+                </div>
+                <div className="card">
+                  <div className="stats" style={{ marginTop: 0 }}>
+                    {morning.sleep && (
+                      <div>
+                        <p className="stat-label">Sommeil</p>
+                        <p className="stat-value">{formatDuration(morning.sleep.asleepMin * 60)}</p>
+                      </div>
+                    )}
+                    {morning.sleep && morning.sleep.deepMin > 0 && (
+                      <div>
+                        <p className="stat-label">Profond</p>
+                        <p className="stat-value">{formatDuration(morning.sleep.deepMin * 60)}</p>
+                      </div>
+                    )}
+                    {morning.restingHr && (
+                      <div>
+                        <p className="stat-label">FC au repos</p>
+                        <p className="stat-value">
+                          {morning.restingHr}
+                          <small>bpm</small>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
 
       {a.id.startsWith("app_") && (
         <button className="danger" style={{ marginTop: 20 }} onClick={remove}>
@@ -442,6 +470,6 @@ export function Session({ id }: { id: string }) {
         </button>
       )}
       {run && !a.laps.length && !streams && <p className="hint">Tours et courbes absents : cette séance a été importée sans son détail.</p>}
-    </>
+    </div>
   );
 }

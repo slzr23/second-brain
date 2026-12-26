@@ -1,10 +1,10 @@
-import { ArrowRight, Barbell, CaretRight, Check, Minus, Pause, Play, PlayCircle, Plus, SkipForward, X } from "@phosphor-icons/react";
+import { ArrowRight, Barbell, Check, Minus, Pause, Play, PlayCircle, Plus, SkipForward, X } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useData } from "../../data/context";
 import type { StrengthSet } from "../../data/types";
-import { formatClock, formatDuration, formatWhen } from "../../lib/format";
+import { formatClock, formatDuration } from "../../lib/format";
 import {
   drawing,
   EXERCISES,
@@ -65,7 +65,6 @@ export function StrengthCard() {
     setAsking(null);
     setOpen(true);
   };
-  const last = (id: string) => done.find((a) => a.strength!.session === id);
 
   return (
     <section className="section">
@@ -97,29 +96,15 @@ export function StrengthCard() {
           </button>
         </div>
       )}
-      <ul className="list">
-        {[today, ...SESSIONS.filter((s) => s !== today)].map((s) => {
-          const previous = last(s.id);
-          return (
-            <li key={s.id}>
-              <button className="list-row link-row" onClick={() => (progress ? setOpen(true) : setAsking(s))}>
-                <span className="avatar" style={{ ["--tone" as string]: s === today ? "var(--accent)" : "var(--indigo)" }} aria-hidden>
-                  <Barbell size={20} weight="fill" />
-                </span>
-                <span className="list-row-body">
-                  <span className="list-row-title">{s.name}</span>
-                  <span className="list-row-sub">
-                    {s.minutes} min
-                    {s.weekday === null ? " · chaque matin" : s === today ? " · aujourd'hui" : s.weekday === 2 ? " · le mardi" : s.weekday === 4 ? " · le jeudi" : ""}
-                    {previous ? ` · fait ${formatWhen(previous.date).toLowerCase()}` : ""}
-                  </span>
-                </span>
-                <CaretRight size={16} weight="bold" className="chevron" aria-hidden />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="tiles">
+        {[today, ...SESSIONS.filter((s) => s !== today)].map((s) => (
+          <button key={s.id} className={s === today ? "tile today" : "tile"} onClick={() => (progress ? setOpen(true) : setAsking(s))}>
+            <Barbell size={22} weight="fill" aria-hidden />
+            <b>{s.name}</b>
+            <span>{s.minutes} min</span>
+          </button>
+        ))}
+      </div>
       {asking && <Before session={asking} onStart={begin} onClose={() => setAsking(null)} />}
       {open && progress && (
         <Player

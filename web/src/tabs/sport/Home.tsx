@@ -1,7 +1,6 @@
 import NumberFlow from "@number-flow/react";
-import { ArrowRight, CheckCircle, WarningCircle } from "@phosphor-icons/react";
-import { useMemo } from "react";
-import { PaceChart } from "../../charts/sport";
+import { CaretRight, CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
 import { WeekBars } from "../../charts/WeekBars";
 import { Hydration } from "../../components/Hydration";
 import { Ring } from "../../components/Ring";
@@ -10,39 +9,50 @@ import { useData } from "../../data/context";
 import { formatDuration, formatPace } from "../../lib/format";
 import { useRoute } from "../../lib/route";
 import { weekFromActivities } from "../../lib/sport";
-import { findings, monthComparison, paceSeries, paceTrend, readiness } from "../../lib/training";
+import { monthComparison, paceTrend, readiness } from "../../lib/training";
 import { ActivityRow, Delta, SportSwitch, useHeart } from "./shared";
-import { NextSession } from "./Plan";
+import { NextBody, useNext, useWeekPlan } from "./Plan";
 import { StrengthCard } from "./Strength";
 
 const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long" });
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Last night, resting heart rate and recent load, in one line of advice. */
+/** Form this morning and the next session, in one card. */
 function Today() {
   const { activities, health } = useData();
   const h = useHeart();
   const r = readiness(activities, health, h);
-  if (!r) return null;
+  const next = useNext();
+  if (!r && !next) return null;
   return (
-    <div className={`card shape shape-${r.level}`}>
-      <p className="card-title">Ta forme ce matin</p>
-      <p className="shape-title">{r.title}</p>
-      <ul className="shape-reasons">
-        {r.reasons.map((x) => (
-          <li key={x.text}>
-            {x.good ? <CheckCircle size={18} weight="fill" className="ok" aria-hidden /> : <WarningCircle size={18} weight="fill" className="ko" aria-hidden />}
-            {x.text}
-          </li>
-        ))}
-      </ul>
+    <div className={r ? `card shape shape-${r.level}` : "card"}>
+      {r && (
+        <>
+          <p className="card-title">Ta forme ce matin</p>
+          <p className="shape-title">{r.title}</p>
+          <ul className="shape-chips">
+            {r.reasons.map((x) => (
+              <li key={x.text} className={x.good ? "ok" : "ko"}>
+                {x.good ? <CheckCircle size={16} weight="fill" aria-hidden /> : <WarningCircle size={16} weight="fill" aria-hidden />}
+                {x.text}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {next && <NextBody next={next} divided={!!r} />}
     </div>
   );
 }
 
+/** The week in km, the runs done of those planned, and where the pace stands. */
 function Week() {
   const { activities } = useData();
+  const h = useHeart();
+  const { navigate } = useRoute();
   const week = weekFromActivities(activities);
+  const planned = useWeekPlan();
+  const trend = useMemo(() => paceTrend(activities, h), [activities, h]);
   if (!week) {
     return (
       <div className="card">
@@ -51,6 +61,7 @@ function Week() {
       </div>
     );
   }
+  const diff = trend?.diff ?? null;
   return (
     <div className="card">
       <div className="hero-row">
@@ -61,25 +72,37 @@ function Week() {
             <span className="unit">km</span>
           </p>
           <p className="secondary" style={{ fontSize: 15 }}>
-            {week.goalKm} km en moyenne sur 4 semaines
+            {week.goalKm} km en moyenne{planned ? ` · ${planned.done} sortie${planned.done > 1 ? "s" : ""} sur ${planned.planned} prévues` : ""}
           </p>
         </div>
         {week.goalKm > 0 && <Ring progress={week.volumeKm / week.goalKm} label={`${Math.round((week.volumeKm / week.goalKm) * 100)} % de ta moyenne`} />}
       </div>
       <WeekBars km={week.byDayKm} />
+      {trend && (
+        <button className="pace-line" onClick={() => navigate({ tab: "sport", path: ["tendances"] })}>
+          <span>Allure à {trend.hr} bpm</span>
+          <b className="num">{formatPace(trend.now)} /km</b>
+          {diff !== null && Math.abs(diff) >= 5 && (
+            <span className={diff < 0 ? "good" : "bad"}>
+              {Math.abs(diff)} s {diff < 0 ? "plus vite" : "plus lent"}
+            </span>
+          )}
+          <CaretRight size={14} weight="bold" aria-hidden />
+        </button>
+      )}
     </div>
   );
 }
 
 /** This month against last month, stopped at the same day so the comparison is fair. */
-export function MonthCard() {
+export function MonthCard({ bare = false }: { bare?: boolean }) {
   const { activities } = useData();
   const h = useHeart();
   const { current, previousToDate, previous } = useMemo(() => monthComparison(activities, h), [activities, h]);
   const now = new Date();
   const last = monthName.format(new Date(now.getFullYear(), now.getMonth() - 1, 1));
   return (
-    <div className="card">
+    <div className={bare ? "month-bare" : "card"}>
       <p className="card-title">
         {capitalize(monthName.format(now))}, comparé au {now.getDate()} {last}
       </p>
@@ -110,29 +133,6 @@ export function MonthCard() {
   );
 }
 
-function Progress() {
-  const { activities } = useData();
-  const h = useHeart();
-  const { navigate } = useRoute();
-  const trend = useMemo(() => paceTrend(activities, h), [activities, h]);
-  const points = useMemo(() => paceSeries(activities, h).filter((p) => Date.now() - p.date.getTime() < 120 * 86_400_000), [activities, h]);
-  if (!trend) return null;
-  return (
-    <button className="card tap-card" onClick={() => navigate({ tab: "sport", path: ["tendances"] })}>
-      <p className="card-title">Ton allure à {trend.hr} bpm</p>
-      <p className="hero-value num">
-        {formatPace(trend.now)}
-        <span className="unit">/km</span>
-      </p>
-      <PaceVerdict diff={trend.diff} />
-      {points.length > 3 && <PaceChart points={points} height={90} bare />}
-      <span className="card-link">
-        Voir les tendances <ArrowRight size={16} weight="bold" aria-hidden />
-      </span>
-    </button>
-  );
-}
-
 export function PaceVerdict({ diff }: { diff: number | null }) {
   if (diff === null)
     return (
@@ -154,11 +154,10 @@ export function PaceVerdict({ diff }: { diff: number | null }) {
 }
 
 function Latest() {
-  const { activities, health } = useData();
+  const { activities } = useData();
   const h = useHeart();
   const { navigate } = useRoute();
   const latest = activities.slice(0, 3);
-  const lesson = useMemo(() => (latest[0] ? findings(latest[0], activities, health, h)[0] : undefined), [activities, health, h]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="section">
       <div className="section-header">
@@ -174,13 +173,67 @@ function Latest() {
           <p className="empty">Aucune sortie pour l'instant. Importe ton historique Strava avec le bouton +.</p>
         </div>
       ) : (
+        <ul className="list">
+          {latest.map((a) => (
+            <ActivityRow key={a.id} a={a} h={h} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const dayStamp = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const hours = (min: number) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
+
+/** Last night and today's water in two numbers; the week's detail opens below. */
+function HealthCard() {
+  const { health, hydration } = useData();
+  const [open, setOpen] = useState(false);
+  const night = health.find((d) => d.sleep)?.sleep ?? null;
+  const restingHr = health.find((d) => d.restingHr)?.restingHr ?? null;
+  const water = hydration.find((d) => d.day === dayStamp(new Date()))?.ml ?? null;
+  if (!night && restingHr === null && !hydration.length) return null;
+  return (
+    <section className="section">
+      <div className="section-header">
+        <h2>Santé</h2>
+        <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Masquer" : "Détail"}
+        </button>
+      </div>
+      <div className="card">
+        <div className="stats health-stats">
+          {night && (
+            <div>
+              <p className="stat-label">Sommeil</p>
+              <p className="stat-value">{hours(night.asleepMin)}</p>
+            </div>
+          )}
+          {restingHr !== null && (
+            <div>
+              <p className="stat-label">FC au repos</p>
+              <p className="stat-value">
+                {restingHr}
+                <small>bpm</small>
+              </p>
+            </div>
+          )}
+          {hydration.length > 0 && (
+            <div>
+              <p className="stat-label">Eau aujourd'hui</p>
+              <p className="stat-value">
+                {((water ?? 0) / 1000).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}
+                <small>L</small>
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+      {open && (
         <>
-          <ul className="list">
-            {latest.map((a) => (
-              <ActivityRow key={a.id} a={a} h={h} />
-            ))}
-          </ul>
-          {lesson && <p className="hint">Dernière séance : {lesson.text}</p>}
+          <Sleep />
+          <Hydration />
         </>
       )}
     </section>
@@ -192,14 +245,10 @@ export function Home() {
     <>
       <SportSwitch value="resume" />
       <Today />
-      <NextSession />
       <Week />
-      <Progress />
-      <MonthCard />
       <Latest />
       <StrengthCard />
-      <Sleep />
-      <Hydration />
+      <HealthCard />
     </>
   );
 }

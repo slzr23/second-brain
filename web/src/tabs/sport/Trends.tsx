@@ -1,4 +1,4 @@
-import { BatteryCharging, Bed, Flag, Gauge, Heartbeat, Moon, type Icon } from "@phosphor-icons/react";
+import { BatteryCharging, Bed, Flag, Heartbeat, Moon, type Icon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { PaceChart, VolumeBars, type VolumePoint } from "../../charts/sport";
 import { Segmented } from "../../components/Segmented";
@@ -54,7 +54,7 @@ function Progression() {
             <PaceVerdict diff={trend.diff} />
             <PaceChart points={points} />
             <p className="hint" style={{ margin: "10px 0 0" }}>
-              Plus la courbe monte, plus tu cours vite pour le même effort. Un point par footing, la ligne suit tes 4 dernières semaines.
+              Plus la courbe monte, plus tu cours vite à effort égal. Un point par footing.
               {trend.tempDiff !== null && trend.diff !== null && Math.abs(trend.tempDiff) >= 5
                 ? ` Il fait ${Math.abs(trend.tempDiff)} °C de ${trend.tempDiff < 0 ? "moins qu'avant, ce qui aide aussi" : "plus qu'avant, ce qui ralentit"}.`
                 : ""}
@@ -63,6 +63,7 @@ function Progression() {
         ) : (
           <p className="empty">Il faut quelques footings avec la fréquence cardiaque pour tracer ta progression.</p>
         )}
+        <MonthCard bare />
       </div>
     </section>
   );
@@ -147,50 +148,50 @@ function Load() {
         <h2>Équilibre</h2>
         <span className="secondary">28 jours</span>
       </div>
-      {balance && (
-        <div className="card">
-          <p className="card-title">Tes 7 derniers jours</p>
-          <p className="shape-title">{BALANCE[balance.state].title}</p>
-          <div className="gauge" role="img" aria-label={`Charge des 7 derniers jours : ${Math.round(balance.ratio * 100)} % de ton habitude`}>
-            <i className="gauge-ok" />
-            <b style={{ left: `${Math.min(100, (balance.ratio / 2) * 100)}%` }} />
+      <div className="card">
+        {balance && (
+          <>
+            <p className="card-title">Tes 7 derniers jours</p>
+            <p className="shape-title">{BALANCE[balance.state].title}</p>
+            <div className="gauge" role="img" aria-label={`Charge des 7 derniers jours : ${Math.round(balance.ratio * 100)} % de ton habitude`}>
+              <i className="gauge-ok" />
+              <b style={{ left: `${Math.min(100, (balance.ratio / 2) * 100)}%` }} />
+            </div>
+            <div className="gauge-labels" aria-hidden>
+              <span>légère</span>
+              <span>habituelle</span>
+              <span>double</span>
+            </div>
+          </>
+        )}
+        {mix && (
+          <div className={balance ? "divided" : undefined}>
+            <p className="card-title">Répartition de tes courses</p>
+            <p className="shape-title">{Math.round(mix.easy * 100)} % en endurance</p>
+            <div className="stack" role="img" aria-label={mix.zones.map((s, i) => `Z${i + 1} ${Math.round((s / mix.total) * 100)} %`).join(", ")}>
+              {mix.zones.map((s, i) => s > 0 && <span key={i} className={`z${i + 1}`} style={{ flexGrow: s / mix.total }} />)}
+            </div>
+            <p className="secondary" style={{ fontSize: 15, marginTop: 8 }}>
+              {mix.easy >= 0.75 ? "Proche des 80 % d'endurance souvent conseillés." : `Vise plutôt 80 % : tes footings montent souvent au-dessus de ${bounds[2]} bpm.`}
+            </p>
+            <details className="instructions">
+              <summary>Temps par zone</summary>
+              <ul className="legend">
+                {mix.zones.map((s, i) => (
+                  <li key={i} className={`z${i + 1}`}>
+                    <span className="dot" />
+                    <span>
+                      {ZONE_NAMES[i]} <span className="secondary">{i === 4 ? `${bounds[4]} et plus` : i === 0 ? `sous ${bounds[1]}` : `${bounds[i]}-${bounds[i + 1] - 1}`}</span>
+                    </span>
+                    <span className="num">{formatDuration(s)}</span>
+                    <span className="pct num">{Math.round((s / mix.total) * 100)} %</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
-          <div className="gauge-labels" aria-hidden>
-            <span>légère</span>
-            <span>habituelle</span>
-            <span>double</span>
-          </div>
-          <p className="secondary" style={{ fontSize: 15, marginTop: 8 }}>
-            {BALANCE[balance.state].text}
-          </p>
-        </div>
-      )}
-      {mix && (
-        <div className="card">
-          <p className="card-title">Répartition de tes courses</p>
-          <p className="shape-title">{Math.round(mix.easy * 100)} % en endurance</p>
-          <div className="stack" role="img" aria-label={mix.zones.map((s, i) => `Z${i + 1} ${Math.round((s / mix.total) * 100)} %`).join(", ")}>
-            {mix.zones.map((s, i) => s > 0 && <span key={i} className={`z${i + 1}`} style={{ flexGrow: s / mix.total }} />)}
-          </div>
-          <ul className="legend">
-            {mix.zones.map((s, i) => (
-              <li key={i} className={`z${i + 1}`}>
-                <span className="dot" />
-                <span>
-                  {ZONE_NAMES[i]} <span className="secondary">{i === 4 ? `${bounds[4]} et plus` : i === 0 ? `sous ${bounds[1]}` : `${bounds[i]}-${bounds[i + 1] - 1}`}</span>
-                </span>
-                <span className="num">{formatDuration(s)}</span>
-                <span className="pct num">{Math.round((s / mix.total) * 100)} %</span>
-              </li>
-            ))}
-          </ul>
-          <p className="hint" style={{ margin: "10px 0 0" }}>
-            {mix.easy >= 0.75
-              ? "Tu es proche des 80 % d'endurance souvent conseillés."
-              : `Vise plutôt 80 % en endurance : tes footings montent souvent au-dessus de ${bounds[2]} bpm.`}
-          </p>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }
@@ -345,7 +346,7 @@ function Health() {
       </div>
       {known.length > 0 && (
         <ul className="list">
-          {known.map((r) => (
+          {known.slice(0, 4).map((r) => (
             <li key={r.sub} className="list-row alert-row">
               <span className="avatar" style={{ ["--tone" as string]: r.tone }} aria-hidden>
                 <r.icon size={20} weight="fill" />
@@ -359,21 +360,10 @@ function Health() {
         </ul>
       )}
       {waiting.length > 0 && (
-        <div className="card" style={{ marginTop: known.length ? 12 : 0 }}>
-          <p className="card-title">En attente de données</p>
-          {waiting.map((r) => (
-            <p key={r.sub} className="waiting">
-              <Gauge size={16} aria-hidden /> {r.sub}
-            </p>
-          ))}
-          <p className="hint" style={{ margin: "6px 0 0" }}>
-            Il faut au moins 4 cas de chaque côté pour comparer.
-          </p>
-        </div>
+        <p className="hint">
+          {waiting.length} lien{waiting.length > 1 ? "s" : ""} avec la santé en attente : il faut au moins 4 cas de chaque côté. Un écart n'est affiché que s'il est net.
+        </p>
       )}
-      <p className="hint">
-        Je n'affiche un écart que s'il dépasse nettement tes variations habituelles. Deux choses qui vont ensemble : l'une n'est pas forcément la cause de l'autre.
-      </p>
     </section>
   );
 }
@@ -383,9 +373,6 @@ export function Trends() {
     <>
       <SportSwitch value="tendances" />
       <Progression />
-      <section className="section">
-        <MonthCard />
-      </section>
       <Volume />
       <Load />
       <PlanTrend />

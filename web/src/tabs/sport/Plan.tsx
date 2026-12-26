@@ -31,15 +31,23 @@ function when(date: Date): string {
   return `${days === 0 ? "Aujourd'hui" : days === 1 ? "Demain" : weekday.format(date).replace(/^./, (c) => c.toUpperCase())}, ${formatTime(date)}`;
 }
 
-/** The next run of the plan, with its instructions, and where the week stands. */
-export function NextSession() {
+/** The next run of the plan. */
+export function useNext() {
+  const { plan, matches } = usePlan();
+  return upcoming(plan, matches).find((u) => u.target.kind !== "strength") ?? null;
+}
+
+/** Runs done against runs planned since Monday, null without a plan. */
+export function useWeekPlan() {
   const { activities } = useData();
   const { plan, matches } = usePlan();
-  const next = upcoming(plan, matches).find((u) => u.target.kind !== "strength");
-  if (!next) return null;
-  const { planned, target } = next;
   const monday = weekStart(new Date());
-  const week = adherence(plan, matches, activities, monday, new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7));
+  return adherence(plan, matches, activities, monday, new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7));
+}
+
+/** The next session, to sit inside a card: its title, what is asked, the instructions folded. */
+export function NextBody({ next, divided }: { next: NonNullable<ReturnType<typeof useNext>>; divided: boolean }) {
+  const { planned, target } = next;
   const text = (planned.description ?? "")
     .split("\n")
     .slice(target.block ? 1 : 0)
@@ -47,9 +55,9 @@ export function NextSession() {
     .trim();
   const pair = shoes(planned.title);
   return (
-    <div className="card">
+    <div className={divided ? "next divided" : "next"}>
       <p className="card-title">Prochaine séance · {when(planned.start)}</p>
-      <p className="shape-title">{planTitle(planned.title)}</p>
+      <p className="next-title">{planTitle(planned.title)}</p>
       <p className="secondary" style={{ fontSize: 15, marginTop: 2 }}>
         {describeTarget(target)}
         {pair && ` · ${pair}`}
@@ -59,16 +67,6 @@ export function NextSession() {
           <summary>Consignes</summary>
           <p>{text}</p>
         </details>
-      )}
-      {(target.block || week) && (
-        <p className="hint" style={{ margin: "10px 0 0" }}>
-          {[
-            target.block && `${target.block}${target.week !== null ? `, semaine ${target.week}${target.weeks ? ` sur ${target.weeks}` : ""}` : ""}`,
-            week && `${week.done} sortie${week.done > 1 ? "s" : ""} faite${week.done > 1 ? "s" : ""} sur ${week.planned} cette semaine`,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
       )}
     </div>
   );

@@ -192,7 +192,12 @@ export interface Match {
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 const dayGap = (a: Date, b: Date) => Math.round((midnight(a) - midnight(b)) / 86_400_000);
 
-/** Planned session behind each activity: the same day first, then a day apart for the same kind of session. */
+/**
+ * Planned session behind each activity. A workout is only matched to a planned workout
+ * and a footing to a planned footing, within three days: when two sessions are swapped,
+ * each lands on the one it replaces. A planned workout done as an easy run is the one
+ * case matched across kinds, since that is a session cut short.
+ */
 export function matchPlan(plan: PlannedSession[], activities: Activity[], h: Heart): Map<string, Match> {
   const out = new Map<string, Match>();
   const taken = new Set<string>();
@@ -202,38 +207,40 @@ export function matchPlan(plan: PlannedSession[], activities: Activity[], h: Hea
       return target ? [{ planned, target }] : [];
     })
     .sort((a, b) => a.planned.start.getTime() - b.planned.start.getTime());
-  const fast = (a: Activity) => ["intervals", "tempo", "race"].includes(kindOf(a, h));
-  const fits = (t: Target, a: Activity) => (t.kind === "strength" ? kindOf(a, h) === "strength" : isRun(a));
-  const free = (a: Activity) => !taken.has(a.id);
+  const work = (a: Activity) => ["intervals", "tempo"].includes(kindOf(a, h));
+  const same = (t: Target, a: Activity) => {
+    if (t.kind === "strength") return kindOf(a, h) === "strength";
+    if (!isRun(a)) return false;
+    if (t.kind === "race") return kindOf(a, h) === "race";
+    if (t.kind === "quality") return work(a);
+    return !work(a) && kindOf(a, h) !== "race";
+  };
+  const asEasy = (t: Target, a: Activity) => t.kind === "quality" && isRun(a) && !work(a) && kindOf(a, h) !== "race";
+  const matched = (planned: PlannedSession) => [...out.values()].some((m) => m.planned === planned);
+  const sameDay = (planned: PlannedSession) => sessions.filter((s) => s.target.kind !== "strength" && dayGap(s.planned.start, planned.start) === 0).length;
 
-  for (const gap of [0, 1]) {
+  const attempt = (gap: number, fits: (t: Target, a: Activity) => boolean) => {
     for (const { planned, target } of sessions) {
-      if ([...out.values()].some((m) => m.planned === planned)) continue;
+      if (matched(planned)) continue;
       const wanted = target.minutes ? target.minutes[0] * 60 : 0;
       const candidates = activities
-        .filter((a) => free(a) && fits(target, a) && Math.abs(dayGap(a.date, planned.start)) === gap)
-        // A day apart, only the same family counts, and never what is clearly something else.
-        .filter(
-          (a) =>
-            gap === 0 ||
-            (target.kind === "strength"
-              ? true
-              : target.kind === "race"
-                ? kindOf(a, h) === "race"
-                : fast(a) === (target.kind === "quality") && kindOf(a, h) !== "race" && a.durationS > wanted * 0.6),
-        )
-        .sort((a, b) => Number(fast(b) === ["quality", "race"].includes(target.kind)) - Number(fast(a) === ["quality", "race"].includes(target.kind)) || b.durationS - a.durationS);
+        .filter((a) => !taken.has(a.id) && fits(target, a) && Math.abs(dayGap(a.date, planned.start)) === gap)
+        // Further away than the day itself, only a run of about the right length counts.
+        .filter((a) => gap === 0 || target.kind === "strength" || target.kind === "race" || !wanted || (a.durationS > wanted * 0.6 && a.durationS < wanted * 1.7))
+        .sort((a, b) => b.durationS - a.durationS);
       const best = candidates[0];
       if (!best) continue;
       taken.add(best.id);
-      const extra = gap === 0 && target.kind !== "strength" ? candidates.slice(1).filter((a) => !fast(a)) : [];
       // Two sessions planned that day: the second run is one of them, not an extra.
-      const same = sessions.filter((s) => s.target.kind !== "strength" && dayGap(s.planned.start, planned.start) === 0).length;
-      if (same === 1) extra.forEach((a) => taken.add(a.id));
-      out.set(best.id, { planned, target, extra: same === 1 ? extra : [] });
-      if (same === 1) for (const a of extra) out.set(a.id, { planned, target, extra: [], partOf: best.id });
+      const split = gap === 0 && ["easy", "long"].includes(target.kind) && sameDay(planned) === 1;
+      const extra = split ? candidates.slice(1) : [];
+      extra.forEach((a) => taken.add(a.id));
+      out.set(best.id, { planned, target, extra });
+      for (const a of extra) out.set(a.id, { planned, target, extra: [], partOf: best.id });
     }
-  }
+  };
+  for (const gap of [0, 1, 2, 3]) attempt(gap, same);
+  attempt(0, asEasy);
   return out;
 }
 
