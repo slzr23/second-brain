@@ -1,97 +1,116 @@
 # Backlog
 
-Où en est le projet. Mis à jour à chaque livraison : ce qui est fait, ce qui attend une action de ma part, ce qui vient ensuite.
+Cap : un **Jarvis**. Une app qui change la façon de s'organiser, produire, apprendre, faire du sport, pas un tableau de bord. Mis à jour à chaque livraison.
 
-Dernière mise à jour : 23 décembre 2026
+Dernière mise à jour : 26 décembre 2026
 
 ## 🙋 À faire de mon côté
 
-- [ ] Sport : déployer (hosting, functions, règles), importer le fichier des séances avec parcours et plan, remplir « Mon profil »
-- [ ] Sport : ajouter le connecteur Google Agenda et les deux paragraphes à la routine Strava ([docs/sante.md](sante.md), partie 3)
+- [ ] Déployer : `git pull` puis `firebase deploy --only hosting,functions,firestore:rules`, rechargement forcé
+- [ ] Relier l'agenda (lien privé iCal, [docs/agenda.md](agenda.md)) : le programme du jour en dépend
+- [ ] **Deux semaines : ouvrir l'app chaque matin** (mobilité, rêve, tâches, programme). Noter ce qui manque ou gêne. Rien de nouveau avant ça
+- [ ] Finance : supprimer les 3 lignes de test (« Test », « Test retour », « Mcdonald » à −1 €) et trier les 976 € « À classer »
+- [ ] Sport : importer le fichier des séances avec parcours et plan, remplir « Mon profil »
+- [ ] Sport : connecteur Google Agenda et deux paragraphes dans la routine Strava ([docs/sante.md](sante.md), partie 3)
 - [ ] Sport : créer l'application Strava et la connecter, pour envoyer le renfo ([docs/strava.md](strava.md))
-- [x] Autoriser `slzr-4701d.web.app` dans l'environnement cloud : la routine Strava envoie les sorties (testée le 20 novembre)
-- [x] Raccourci « Santé du matin » : nuit et FC au repos arrivent (testé le 20 novembre)
-- [x] Automatisation « Santé du matin » à 9 h
 - [ ] Surveiller le sommeil profond : à 0 sur la première nuit reçue (Garmin le transmet-il à Santé ?)
-- [ ] Supprimer les 3 lignes de test de Finance (« Test », « Test retour », « Mcdonald » à −1 €)
-- [ ] Comparer chaque compte de l'app avec l'appli de la banque ou de la plateforme, noter les écarts
+- [ ] Comparer chaque compte de l'app avec la banque ou la plateforme, noter les écarts
 - [ ] Rappel mensuel sur l'iPhone : solde du Livret A, parts du PEE, réimport Bitstack et Revolut
-- [ ] Activer GitHub Pages pour la démo : Settings › Pages › Source : « GitHub Actions » (plus tard)
+- [ ] Activer GitHub Pages pour la démo : Settings › Pages › Source : « GitHub Actions »
+- [ ] Déploiement automatique (GitHub Action) : demandé, sans réponse. Il faut un compte de service Firebase en secret, que moi seul peux ajouter
 
-## 🚧 En cours
+## 🔁 La boucle Jarvis
 
-**Priorité : que les données arrivent toutes seules.** Tant qu'il faut importer à la main, l'app ne sert pas au quotidien ; le travail de Claude (tri, comptes rendus, synthèses) vient ensuite.
+Aujourd'hui l'app **capte** et **affiche**. Il manque la suite : croiser, relancer, agir, converser. Ordre : supprimer, relancer, agir, converser.
 
-**Où on en est :** les captures iPhone, Apple Pay et le compte courant arrivent tout seuls. Pour le sport et le sommeil, le code est déployé ([docs/sante.md](sante.md)) ; reste la configuration de mon côté.
+### 1. Supprimer
+- [x] Purge des textes (26 déc.) : une info par ligne, chiffre puis libellé puis écart, pas de phrase explicative
+- [x] Écran Accueil : mobilité, rêve, tâches, programme, une ligne d'alerte argent (26 déc.)
+- [ ] Revue d'écran par écran à l'usage : tout ce qui n'a pas été ouvert en deux semaines part
+- [ ] Sport : une seule FC « repos » et un seul chiffre de sommeil (doublons)
+- [ ] Finance : lignes de test et hors-budget sortis des vues par défaut
 
-**Sport et sommeil.** Un raccourci ne sait pas lire les séances dans Apple Santé, d'où deux chemins :
-- **Séances** : routine Claude chaque soir à 21 h, qui lit les sorties via le connecteur Strava et les envoie avec un jeton limité aux activités. Les sorties du 31 octobre au 19 novembre ont été rattrapées à la main le 20 novembre.
-- **Sommeil et FC au repos** : raccourci « Santé du matin » à 9 h, carte Sommeil dans l'onglet Sport.
+### 2. Relancer (sans IA, le plus gros manque)
+- [ ] Message du matin sur l'écran verrouillé : séance du jour, 1ère tâche, 1er événement
+- [ ] Message du soir : rêve non noté, tâches restantes, séance faite ou non
+- [ ] Web Push (PWA iPhone 16.4+) ou raccourci Apple déclenché à heure fixe : à tester les deux
+- [ ] Widget écran verrouillé ou d'accueil : prochaine action, une ligne
 
-## 📋 À venir, dans l'ordre
+### 3. Agir
+- [ ] Saisie en un geste depuis l'Action Button : voix vers rêve, note, tâche, dépense (existe pour rêve, note, dépense, entrée, eau ; manque la tâche)
+- [ ] Séance déplacée ou allégée : proposition d'ajustement dans Google Agenda, un appui pour accepter
+- [ ] Finance : catégories **par commerçant d'abord** (règle mémorisée, 90 % du tri sans IA), puis catégories plus fines : Loyer, Électricité, Internet, Assurance, Restaurants, Courses…
+- [ ] Finance : « essentiel / social / superflu » déduit de la catégorie, plus saisi ligne par ligne
+- [ ] Finance : « Il te reste avant la paie » fiable (hors budget, argent déjà déplacé)
 
-1. **Finance : catégories automatiques et tri par Claude.** *Code prêt le 20 novembre (fonction `classifyNow`, tri après la synchro du matin, cartes à glisser, catégorie modifiable d'un geste) ; en attente de la clé API Anthropic : `CLAUDE_SORT=on` dans `functions/.env.slzr-4701d`, puis `firebase functions:secrets:set ANTHROPIC_API_KEY`. Sans elle, tout le reste se déploie et les habitudes trient seules.* Chaque dépense reçoit une catégorie déduite du marchand ou du libellé (Courses, Sorties, Transport, Logement et factures, Abonnements, Santé, Shopping, Loisirs et sport, Voyages, Autres), corrigeable d'un geste. Claude propose aussi la nécessité (essentiel, social, superflu) ; l'historique (~870) se trie carte par carte en glissant (inspiré du *Swipe deck* de bencho.dev). Urgent : la synchro bancaire n'a pas les catégories de la banque, 30 dépenses sur 47 de novembre sont à trier.
+### 4. Croiser
+- [ ] Un seul indicateur de forme (sommeil, FC repos, charge) qui décide mobilité douce, séance dure ou repos, visible sur l'Accueil seulement quand il y a un signal
+- [ ] Rêves et sommeil : lien affiché seulement s'il est net
+- [ ] Argent et agenda : alerte avant un gros prélèvement un jour de déplacement (à voir si utile)
 
-2. **Finance : catégorie Loyer et « Il te reste » à vérifier.**
-   - Une catégorie *Loyer*, distincte de *Logement et factures*, qui reconnaît seule le virement mensuel au propriétaire (même bénéficiaire, même montant chaque mois).
-   - « Il te reste avant la paie » affichait un montant négatif le jour même de la paie : vérifier ce que l'app compte encore comme argent hors budget sur le compte, et le recalculer quand cet argent a été dépensé ou déplacé.
+### 5. Converser (voir « IA » plus bas)
 
-3. **Pensées : catégories de notes et envies d'achat.**
-   - Types de notes, choisis depuis l'Action Button : *Idée*, *À faire*, *Réflexion* (note de fond) et *Envie d'achat*. *Proposition, à valider.*
-   - Une envie d'achat précise son genre (livre, vêtement, tech, autre) et un prix, si connu. Elle rejoint une liste dans Finance, où Claude dit si c'est raisonnable maintenant compte tenu du budget du mois, ou s'il vaut mieux attendre.
-
-4. **Réorganiser les onglets.** *Proposition, à valider.* Garder Sport, Pensées et Finance, et ajouter un quatrième onglet *Apprendre* pour ce qu'on pratique chaque jour pour progresser : le code et la lecture d'abord, d'autres suivis plus tard (une langue, un cours). Le bouton + reste à part.
-
-5. **Apprendre : un problème de code par jour, sans IA.** *Placement à valider (voir « Réorganiser les onglets »).*
-   - Suivi LeetCode / NeetCode : problèmes résolus chaque jour, série en cours, difficulté (facile, moyen, difficile), thème (tableaux, graphes, programmation dynamique…).
-   - Arrivée automatique : les problèmes résolus sur LeetCode sont lus chaque soir depuis le profil public (API non officielle) ; ceux de NeetCode sont des problèmes LeetCode, donc comptés aussi s'ils y sont soumis. Sinon, saisie par raccourci.
-   - Rappel le soir si rien n'est fait. Une case « fait sans IA », déclarée par moi à chaque problème.
-
-6. **Apprendre : bibliothèque de lecture.** *Placement à valider.*
-   - Une fiche par livre (titre, auteur, couverture, nombre de pages), rangée en *À lire*, *En cours*, *Lu*. Les envies d'achat de livres (Pensées) rejoignent *À lire*.
-   - Raccourci « Lecture » : choisir le livre en cours, dire combien de pages lues ; l'app montre l'avancement, le rythme et une date de fin estimée.
-   - Compte rendu à la fin du livre, dicté ou écrit ; Claude peut aider à le structurer (idées clés, citations, ce que j'en retiens).
-
-7. **Sport : compléter la page d'analyse.** La page existe, sans IA (voir « Fait »). Cahier des charges : [docs/sport-analyse.md](sport-analyse.md). Il reste :
-   - le contrôle du GPS (piste, sauts de position) ;
-   - le texte de Claude (verdict, consigne pour la prochaine séance) et les propositions d'ajustement dans Google Agenda : *en attente de ma décision sur l'API Anthropic*.
-
-8. **Pensées : synthèse hebdomadaire des rêves** (thèmes de la semaine).
-
-9. **UI : confirmation façon Dynamic Island** (inspirée de bencho.dev) quand une capture arrive ou qu'une dépense est enregistrée.
-
-10. **Sport : FC de tout l'historique** (l'import la contient depuis août 2026), si les tendances sur plusieurs années deviennent utiles.
+### Apprendre (à valider après les deux semaines)
+- [ ] Onglet *Apprendre* : problème de code du jour (LeetCode/NeetCode, série, difficulté, « fait sans IA ») ; bibliothèque de lecture (À lire, En cours, Lu, pages par jour, date de fin estimée)
+- [ ] Pensées : types de notes (Idée, À faire, Réflexion, Envie d'achat) depuis l'Action Button ; l'envie d'achat rejoint une liste dans Finance
 
 ### Plus tard
+- Santé : objectif d'hydratation réglable (2 L fixes)
+- UI : confirmation façon Dynamic Island ; tirer pour actualiser ; bouton + en menu radial ; cartes de comptes qui s'agrandissent
+- Sport : contrôle du GPS (piste, sauts de position) ; FC de tout l'historique
 
-- **Santé : objectif d'hydratation réglable** (fixé à 2 L pour l'instant).
-- **UI : tirer pour actualiser** sur Finance, pour relancer les cours.
-- **UI : bouton + en menu radial** (inspiré de bencho.dev et Smooth UI), à la place de la feuille.
-- **UI : cartes de comptes qui s'agrandissent** depuis Patrimoine, au lieu de changer de page.
+## 🧠 IA : position
 
-### Règles pour les briques d'UI externes (bencho.dev, Smooth UI…)
+**Constat.** Appeler l'API Anthropic depuis l'app, c'est une fonction qui envoie un texte et reçoit un texte. Ce n'est pas un projet, et la valeur est faible :
+- l'IA ne voit que ce que l'app lui envoie, une seule fois, sans mémoire ni suite
+- il n'y a pas de conversation : je ne peux ni la questionner ni la corriger
+- clé à garder, coût à chaque appel, texte généré qui retombe dans l'app (le « ringard » que je veux supprimer)
+- le sport ne peut de toute façon pas passer par là : l'accord de l'API Strava interdit de donner ces données à une IA
 
-- Vérifier la licence avant de reprendre du code : le repo est public. Sans licence claire, réécrire l'effet avec Motion en s'inspirant seulement du principe.
-- Porter chaque bloc dans notre CSS (pas de Tailwind ni de nouvelle librairie de styles).
-- Respecter le réglage « Réduire les animations » de l'iPhone.
-- Deux ou trois effets utiles, pas plus : l'app reste sobre, façon iOS.
+**Ce qui vaut le coup.** L'IA est un projet à part : le **cerveau**. L'app reste le **corps** (capter, afficher, stocker).
+
+| Option | Idée | Pour | Contre |
+|---|---|---|---|
+| **A. Claude comme cerveau, via un serveur MCP** | Un serveur MCP sur mes données (lecture de la journée, des finances, des pensées ; écriture de tâches, notes, propositions d'agenda). Claude (chat + tâches planifiées + connecteur Strava) l'utilise | Conversation réelle, mémoire, aucun appel facturé à l'unité, Strava par son connecteur officiel, rien de généré dans l'app | Authentification à soigner ; ne s'exécute que quand je lance Claude ou une tâche planifiée |
+| **B. Agent local sur le mini PC** | Modèle local + mêmes outils, sur le serveur maison | Finance et santé restent chez moi, pas de coût | Modèles locaux plus faibles ; à monter et maintenir |
+| **C. API dans l'app, étroite** | Seulement pour le reste non classé (dépenses sans règle) | Simple, déjà codé (`classifyNow`) | Valeur faible une fois les règles par commerçant faites |
+
+**Recommandation.** Commencer par **A** dans un dépôt séparé (`cerveau`) : un MCP en lecture seule d'abord, deux outils (journée, finances du mois), puis écriture (tâche, note). **B** plus tard si je veux garder les données chez moi. **C** reste éteinte (`CLAUDE_SORT` off) tant que les règles par commerçant ne laissent pas un reste qui le justifie.
+
+**Garde-fous.**
+- Lecture et écriture séparées, outils nommés, jamais l'accès brut à Firestore
+- Jamais de données Strava de l'app vers une IA : le sport passe par le connecteur Strava de Claude
+- URL d'agenda et jetons restent côté serveur, jamais dans le dépôt (public)
+- Ce que Claude écrit dans l'app est court, daté, marqué « proposé » et annulable
+
+**À décider.** Option A ou B pour commencer ; quelles données j'accepte d'exposer à Claude (finance : oui, non, agrégée ?).
 
 ## 🧱 Bloqué ou à décider
 
-- **Webhook Strava** (une sortie dans l'app dès qu'elle est sur Strava) : une application sur l'API Strava est soumise à un accord qui interdit de transmettre les données à une IA. Piste : un webhook qui ne transmet que l'identifiant et déclenche la routine, qui lit la sortie via le connecteur officiel.
-- **Livret A hors synchro** : la Caisse d'Épargne n'a partagé que le compte courant (l'accès DSP2 ne couvre en principe que les comptes de paiement). Son solde se met à jour à la main ; les virements depuis le compte courant sont bien reconnus comme épargne.
-- **PEE Amundi** : pas d'API. Les fonds suivent le cours de l'action Airbus, mais leurs parts doivent être mises à jour à la main de temps en temps.
-- **Historique du PEE** : il n'est connu que depuis sa saisie, donc les graphiques reportent sa valeur actuelle dans le passé. Un export des opérations Amundi (versements, abondements) permettrait de reconstruire la vraie courbe.
-- **Courbe crypto exacte** : les mois passés sont valorisés au prix du dernier achat, avec une ligne droite d'un mois à l'autre. Pour suivre le vrai cours jour par jour, il faudrait récupérer l'historique des cours côté serveur.
-- **Ethena (ENA)** : vérifier que Yahoo Finance fournit un cours `ENA-EUR`, sinon la ligne garde son dernier prix connu.
+- **Décision IA** : débloque le texte du verdict de séance, la synthèse hebdomadaire des rêves, les ajustements d'agenda, et le tri `classifyNow` (voir « IA : position »)
+- **Webhook Strava** : l'accord de l'API interdit de transmettre les données à une IA. Piste : un webhook qui ne transmet que l'identifiant et déclenche la routine, qui lit la sortie par le connecteur officiel
+- **Livret A hors synchro** : la Caisse d'Épargne n'a partagé que le compte courant (DSP2). Solde à la main ; virements depuis le courant bien reconnus comme épargne
+- **PEE Amundi** : pas d'API ; parts à mettre à jour à la main. Historique connu seulement depuis la saisie (un export des opérations permettrait la vraie courbe)
+- **Courbe crypto exacte** : mois passés valorisés au dernier prix d'achat ; il faudrait l'historique des cours côté serveur
+- **Ethena (ENA)** : vérifier que Yahoo Finance fournit `ENA-EUR`
+- **« Ta forme ce matin » absente sur les vraies données** : cause non vérifiée (nuit et FC repos du jour reçues ?)
+- **CI « Demo » en échec** : probablement GitHub Pages non activé, non vérifié
 
 ## 🔧 Dette technique
 
-- [ ] Le jeton d'ingestion est copié dans chaque raccourci du dossier Capture et dans l'automatisation Apple Pay : un seul raccourci « Envoyer » appelé par tous les autres le garderait à un seul endroit
-- [ ] Tester les règles Firestore dans la CI (l'émulateur n'est pas installable dans mon environnement actuel)
-- [ ] Mettre à jour les captures d'écran du README avec la nouvelle partie Finance
+- [ ] Jeton d'ingestion copié dans chaque raccourci : un raccourci « Envoyer » unique le garderait à un seul endroit
+- [ ] Tester les règles Firestore dans la CI (émulateur non installable ici)
+- [ ] Captures du README à refaire (Accueil, Finance)
+- [ ] `lib/training.ts` et `lib/plan.ts` : phrases générées en code, à relire à l'usage
 
 ## ✅ Fait
+
+**Accueil et purge** (26 décembre)
+- Accueil : mobilité du matin, rêve (masqué après midi), tâches du jour, programme (agenda Google par lien privé + séance du plan), une ligne d'alerte argent
+- Tâches dans l'app, ajout depuis le bouton +
+- Sport regroupé (Résumé, Tendances, Séances), mise en page PC en colonnes
+- Séance du plan jamais notée contre un footing du même jour
+- Purge des textes sur Sport, Finance, feuilles de saisie et Pensées
 
 **Sport : plan, parcours et envoi sur Strava** (23 décembre)
 - Prochaine séance du plan sur le résumé, avec ses consignes et l'avancement de la semaine
@@ -161,3 +180,11 @@ Dernière mise à jour : 23 décembre 2026
 - Une page par compte, logos des cryptos
 - Page Dépenses : mois en cours comparé aux 3 précédents, barres par semaine, mois ou année
 - Cours mis à jour chaque soir (Airbus, cryptos) et patrimoine enregistré jour par jour
+
+## Règles pour les briques d'UI externes (bencho.dev, Smooth UI…)
+
+- Vérifier la licence avant de reprendre du code : le repo est public. Sans licence claire, réécrire l'effet avec Motion en s'inspirant seulement du principe.
+- Porter chaque bloc dans notre CSS (pas de Tailwind ni de nouvelle librairie de styles).
+- Respecter le réglage « Réduire les animations » de l'iPhone.
+- Deux ou trois effets utiles, pas plus : l'app reste sobre, façon iOS.
+
