@@ -1,10 +1,11 @@
-import { CaretLeft, Notebook, PersonSimpleRun, Plus, Wallet, type Icon } from "@phosphor-icons/react";
+import { CaretLeft, Notebook, PersonSimpleRun, Plus, Sun, Wallet, type Icon } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
 import { useData } from "../data/context";
 import { formatToday } from "../lib/format";
 import { RouteContext, useHashRoute, type TabId } from "../lib/route";
 import { Finance, financeTitle } from "../tabs/Finance";
+import { Today } from "../tabs/Today";
 import { Sport, useSportTitle } from "../tabs/Sport";
 import { Thoughts } from "../tabs/Thoughts";
 import { CaptureSheet } from "./CaptureSheet";
@@ -14,6 +15,8 @@ import { SkeletonPage } from "./Skeleton";
 interface Tab {
   id: TabId;
   label: string;
+  /** Shorter name for the tab bar, when the title is too long for it. */
+  short?: string;
   icon: Icon;
   View: ComponentType<{ path: string[] }>;
   /** Title of a sub-page ("Dépenses"), null for the tab's main page. */
@@ -21,6 +24,7 @@ interface Tab {
 }
 
 const TABS: Tab[] = [
+  { id: "aujourdhui", label: "Aujourd'hui", short: "Accueil", icon: Sun, View: Today },
   { id: "sport", label: "Sport", icon: PersonSimpleRun, View: Sport },
   { id: "pensees", label: "Pensées", icon: Notebook, View: Thoughts },
   { id: "finance", label: "Finance", icon: Wallet, View: Finance, title: financeTitle },
@@ -99,7 +103,7 @@ export function Shell({ demo, accountAction }: { demo: boolean; accountAction?: 
                 <button key={t.id} className="tab" aria-current={active ? "page" : undefined} onClick={() => navigate({ tab: t.id, path: [] })}>
                   {active && <motion.span layoutId="tab-highlight" className="tab-highlight" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />}
                   <t.icon size={26} weight={active ? "fill" : "regular"} aria-hidden />
-                  {t.label}
+                  {t.short ?? t.label}
                 </button>
               );
             })}

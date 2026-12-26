@@ -18,12 +18,18 @@ const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long" });
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Form this morning and the next session, in one card. */
-function Today() {
+export function Today({ empty }: { empty?: string }) {
   const { activities, health } = useData();
   const h = useHeart();
   const r = readiness(activities, health, h);
   const next = useNext();
-  if (!r && !next) return null;
+  if (!r && !next) {
+    return empty ? (
+      <div className="card">
+        <p className="empty">{empty}</p>
+      </div>
+    ) : null;
+  }
   return (
     <div className={r ? `card shape shape-${r.level}` : "card"}>
       {r && (

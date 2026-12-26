@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-export const TAB_IDS = ["sport", "pensees", "finance"] as const;
+export const TAB_IDS = ["aujourdhui", "sport", "pensees", "finance"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** "#finance/compte/Livret%20A" → { tab: "finance", path: ["compte", "Livret A"] } */
@@ -11,7 +11,7 @@ export interface Route {
 
 export function parseHash(hash: string): Route {
   const [first, ...rest] = hash.replace(/^#/, "").split("/").filter(Boolean);
-  const tab = (TAB_IDS as readonly string[]).includes(first) ? (first as TabId) : "sport";
+  const tab = (TAB_IDS as readonly string[]).includes(first) ? (first as TabId) : "aujourdhui";
   return { tab, path: tab === first ? rest.map(decodeURIComponent) : [] };
 }
 

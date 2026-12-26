@@ -865,3 +865,14 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   .tab, .capture-button { cursor: pointer; }
   .sheet, .player { max-width: 640px; }
 }
+
+/* ---------- Aujourd'hui ---------- */
+.today-todo { list-style: none; margin: 16px 0 0; padding: 14px 0 0; }
+.today-todo li + li { margin-top: 2px; }
+.today-todo button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; font-size: 16px; text-align: left; }
+.today-todo svg:first-child { color: var(--orange); flex: none; }
+.today-todo .ko svg:first-child { color: var(--red); }
+.today-todo button svg:last-child { margin-left: auto; color: var(--label-2); }
+.today-ok { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; font-size: 16px; color: var(--label-2); }
+.today-ok svg { color: var(--green); }
+.today-clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
