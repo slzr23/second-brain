@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
 import { useData } from "../data/context";
 import { formatToday } from "../lib/format";
+import { CaptureContext, type CaptureStep } from "../lib/capture";
 import { RouteContext, useHashRoute, type TabId } from "../lib/route";
 import { Finance, financeTitle } from "../tabs/Finance";
 import { Today } from "../tabs/Today";
@@ -48,6 +49,7 @@ export function Shell({ demo, accountAction }: { demo: boolean; accountAction?: 
   const { loading } = useData();
   const [route, navigate] = useHashRoute();
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [captureStep, setCaptureStep] = useState<CaptureStep | undefined>();
   const [importOpen, setImportOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const pageKey = [route.tab, ...route.path].join("/");
@@ -59,71 +61,88 @@ export function Shell({ demo, accountAction }: { demo: boolean; accountAction?: 
 
   return (
     <RouteContext.Provider value={{ route, navigate }}>
-      <div data-section={route.tab}>
-        <header className="navbar" data-collapsed={collapsed}>
-          {subTitle && (
-            <button className="nav-back" onClick={() => navigate({ tab: route.tab, path: route.path.slice(0, -2) })}>
-              <CaretLeft size={22} weight="bold" aria-hidden />
-              {current.label}
-            </button>
-          )}
-          <span className="navbar-title">{title}</span>
-        </header>
+      <CaptureContext.Provider
+        value={{
+          open: (step) => {
+            setCaptureStep(step);
+            setCaptureOpen(true);
+          },
+        }}
+      >
+        <div data-section={route.tab}>
+          <header className="navbar" data-collapsed={collapsed}>
+            {subTitle && (
+              <button className="nav-back" onClick={() => navigate({ tab: route.tab, path: route.path.slice(0, -2) })}>
+                <CaretLeft size={22} weight="bold" aria-hidden />
+                {current.label}
+              </button>
+            )}
+            <span className="navbar-title">{title}</span>
+          </header>
 
-        <main className="page">
-          <div className="large-title">
-            {!subTitle && <p className="date">{formatToday()}</p>}
-            <h1 ref={titleRef}>
-              {title}
-              {demo && !subTitle && <span className="badge">Démo</span>}
-            </h1>
-          </div>
+          <main className="page">
+            <div className="large-title">
+              {!subTitle && <p className="date">{formatToday()}</p>}
+              <h1 ref={titleRef}>
+                {title}
+                {demo && !subTitle && <span className="badge">Démo</span>}
+              </h1>
+            </div>
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              className="tab-content"
-              key={loading ? "loading" : pageKey}
-              initial={{ opacity: 0, x: subTitle ? 16 : 0, y: subTitle ? 0 : 6 }}
-              animate={{ opacity: 1, x: 0, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                className="tab-content"
+                key={loading ? "loading" : pageKey}
+                initial={{ opacity: 0, x: subTitle ? 16 : 0, y: subTitle ? 0 : 6 }}
+                animate={{ opacity: 1, x: 0, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+              >
+                {loading ? <SkeletonPage /> : <current.View path={route.path} />}
+              </motion.div>
+            </AnimatePresence>
+
+            {!subTitle && accountAction}
+          </main>
+
+          <nav className="dock" aria-label="Sections">
+            <div className="tabbar glass">
+              {TABS.map((t) => {
+                const active = t.id === route.tab;
+                return (
+                  <button key={t.id} className="tab" aria-current={active ? "page" : undefined} onClick={() => navigate({ tab: t.id, path: [] })}>
+                    {active && <motion.span layoutId="tab-highlight" className="tab-highlight" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />}
+                    <t.icon size={26} weight={active ? "fill" : "regular"} aria-hidden />
+                    {t.short ?? t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              className="capture-button glass"
+              aria-label="Ajouter : rêve, note, dépense, entrée d'argent ou import"
+              onClick={() => {
+                setCaptureStep(undefined);
+                setCaptureOpen(true);
+              }}
             >
-              {loading ? <SkeletonPage /> : <current.View path={route.path} />}
-            </motion.div>
-          </AnimatePresence>
+              <Plus size={26} weight="bold" aria-hidden />
+            </button>
+          </nav>
 
-          {!subTitle && accountAction}
-        </main>
-
-        <nav className="dock" aria-label="Sections">
-          <div className="tabbar glass">
-            {TABS.map((t) => {
-              const active = t.id === route.tab;
-              return (
-                <button key={t.id} className="tab" aria-current={active ? "page" : undefined} onClick={() => navigate({ tab: t.id, path: [] })}>
-                  {active && <motion.span layoutId="tab-highlight" className="tab-highlight" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />}
-                  <t.icon size={26} weight={active ? "fill" : "regular"} aria-hidden />
-                  {t.short ?? t.label}
-                </button>
-              );
-            })}
-          </div>
-          <button className="capture-button glass" aria-label="Ajouter : rêve, note, dépense, entrée d'argent ou import" onClick={() => setCaptureOpen(true)}>
-            <Plus size={26} weight="bold" aria-hidden />
-          </button>
-        </nav>
-
-        <CaptureSheet
-          open={captureOpen}
-          onOpenChange={setCaptureOpen}
-          onImport={() => {
-            setCaptureOpen(false);
-            // Let the first sheet slide away before the next one comes up.
-            setTimeout(() => setImportOpen(true), 350);
-          }}
-        />
-        <ImportSheet open={importOpen} onOpenChange={setImportOpen} />
-      </div>
+          <CaptureSheet
+            open={captureOpen}
+            startAt={captureStep}
+            onOpenChange={setCaptureOpen}
+            onImport={() => {
+              setCaptureOpen(false);
+              // Let the first sheet slide away before the next one comes up.
+              setTimeout(() => setImportOpen(true), 350);
+            }}
+          />
+          <ImportSheet open={importOpen} onOpenChange={setImportOpen} />
+        </div>
+      </CaptureContext.Provider>
     </RouteContext.Provider>
   );
 }

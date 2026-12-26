@@ -25,6 +25,20 @@ service cloud.firestore {
         allow update, delete: if isOwner(uid);
       }
 
+      // Tasks of the day, typed in the app; ticking one only sets done / doneAt.
+      match /tasks/{docId} {
+        allow create: if isOwner(uid)
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 300
+          && request.resource.data.done == false
+          && request.resource.data.createdAt is timestamp;
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'doneAt'])
+          && request.resource.data.done is bool;
+        allow delete: if isOwner(uid);
+      }
+
       // Expenses typed in the app, and sorting one (essentiel / social / superflu).
       function validTransaction(d) {
         return d.amountCents is int && d.amountCents != 0

@@ -876,3 +876,41 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .today-ok { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; font-size: 16px; color: var(--label-2); }
 .today-ok svg { color: var(--green); }
 .today-clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------- Accueil du matin : listes à cocher et programme ---------- */
+.checklist { list-style: none; margin: 0; padding: 2px 16px; }
+.checklist.card { padding: 2px 16px; }
+.checklist > li { position: relative; }
+.checklist > li + li { border-top: 0.5px solid var(--separator); }
+.task-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 0; text-align: left; font-size: 17px; }
+.task-row[disabled] { cursor: default; }
+.task-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.task-text small { font-size: 13px; color: var(--label-2); display: inline-flex; align-items: center; gap: 3px; }
+.tick { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--label-3); display: grid; place-items: center; color: #fff; transition: background 0.15s, border-color 0.15s; }
+.tick[data-done="true"] { background: var(--green); border-color: var(--green); }
+.past .task-text, .past .when { color: var(--label-2); }
+.task-row.is-done .task-text { color: var(--label-2); text-decoration: line-through; }
+.with-side .task-row[disabled], .task-row[disabled] { opacity: 1; }
+li.past .task-row .task-text { text-decoration: line-through; }
+.with-side { display: flex; align-items: center; gap: 8px; }
+.with-side .task-row { flex: 1; }
+.side-action { flex: none; font-size: 14px; color: var(--label-2); padding: 8px 0 8px 8px; }
+.side-icon { flex: none; width: 36px; height: 44px; display: grid; place-items: center; color: var(--label-3); }
+.agenda li { display: flex; align-items: baseline; gap: 14px; min-height: 48px; padding: 10px 0; }
+.agenda .when { flex: none; width: 52px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.agenda .past .task-text { text-decoration: none; }
+.agenda .past .when, .agenda .past .task-text { opacity: 0.6; }
+.agenda .task-text { font-size: 17px; }
+.run-icon { display: inline; vertical-align: -2px; margin-right: 6px; color: var(--accent); }
+.agenda .empty-row { color: var(--label-2); font-size: 16px; }
+.connect-card { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; font-size: 17px; }
+.connect-card .secondary { display: block; font-size: 14px; margin-top: 2px; }
+.icon-link { display: grid; place-items: center; width: 36px; height: 36px; margin: -6px -6px -6px 0; color: var(--label-2) !important; }
+.task-add { display: flex; align-items: center; gap: 14px; min-height: 52px; color: var(--label-2); }
+.task-add svg { width: 24px; flex: none; }
+.task-add input { flex: 1; min-width: 0; font-size: 17px; color: var(--label); background: none; border: 0; outline: 0; }
+.task-add input::placeholder { color: var(--label-2); }
+.alert-row svg:first-child { color: var(--red); flex: none; }
+.alert-row svg:last-child { color: var(--label-2); flex: none; }
+.steps { padding-left: 20px; margin: 0 0 12px; line-height: 1.5; }
+.primary.danger { background: var(--red); }

@@ -1,4 +1,4 @@
-import type { Category, DreamReport, Entry, Holding, HydrationDay, Necessity, Transaction } from "./types";
+import type { AgendaEvent, Category, DreamReport, Entry, Holding, HydrationDay, Necessity, Task, Transaction } from "./types";
 import { isoWeekId } from "../lib/week";
 
 /** Fake but plausible data, so the app can be shown without any personal data. */
@@ -67,7 +67,8 @@ const DEMO_CATEGORY: [RegExp, Category][] = [
   [/vêtement|zara|amazon|livre/i, "shopping"],
 ];
 const demoCategory = (label: string): Category => DEMO_CATEGORY.find(([re]) => re.test(label))?.[1] ?? "autres";
-const demoSuggestion = (category: Category): Necessity => (category === "sorties" ? "social" : ["shopping", "loisirs", "abonnements"].includes(category) ? "superflu" : "essentiel");
+const demoSuggestion = (category: Category): Necessity =>
+  category === "sorties" ? "social" : ["shopping", "loisirs", "abonnements"].includes(category) ? "superflu" : "essentiel";
 
 let n = 0;
 const tx = (days: number, euros: number, label: string, necessity: Transaction["necessity"], source: Transaction["source"] = "manual", hour = 12): Transaction => ({
@@ -126,7 +127,8 @@ function demoMonths(): Transaction[] {
     at(month, 27, 1180, "Salaire", null);
     at(month, 28, -620, "Loyer", "essentiel");
     for (let d = 2; d <= days; d += 4) at(month, d, -(15 + rand() * 32), rand() > 0.3 ? "Courses" : "Boulangerie", "essentiel", { source: rand() > 0.5 ? "apple_pay" : "bank" });
-    for (let d = 4; d <= days; d += 6) at(month, d, -(8 + rand() * 24), ["Bar avec les potes", "Resto", "Cinéma", "Livraison repas"][Math.floor(rand() * 4)], "social", { source: "apple_pay" });
+    for (let d = 4; d <= days; d += 6)
+      at(month, d, -(8 + rand() * 24), ["Bar avec les potes", "Resto", "Cinéma", "Livraison repas"][Math.floor(rand() * 4)], "social", { source: "apple_pay" });
     for (let d = 9; d <= days; d += 12) at(month, d, -(12 + rand() * 35), rand() > 0.5 ? "Vêtements" : "Livre", "superflu");
     if (m === 3) at(month, 22, -8, "Commission d'intervention", null, { category: "autres", necessity: "superflu" });
     if (m === 3) at(month, 23, -8, "Commission d'intervention", null, { category: "autres", necessity: "superflu" });
@@ -178,3 +180,24 @@ export const demoHoldings: Holding[] = [
 
 const dayKeyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const demoHydration: HydrationDay[] = [1250, 1900, 2200, 1500, 2050, 1700, 2400, 1600].map((ml, i) => ({ day: dayKeyOf(daysAgo(i)), ml }));
+
+/** A few open tasks, one ticked today. */
+export const demoTasks = (): Task[] => [
+  { id: "t1", text: "Envoyer le weekly à Alain", done: false, createdAt: daysAgo(1, 18), doneAt: null },
+  { id: "t2", text: "Réserver le train pour Madrid", done: false, createdAt: daysAgo(2, 9), doneAt: null },
+  { id: "t3", text: "Appeler la banque", done: true, createdAt: daysAgo(1, 10), doneAt: daysAgo(0, 8, 10) },
+];
+
+/** Today's calendar, as the function would return it. */
+export const demoAgenda = (): AgendaEvent[] => {
+  const at = (h: number, m = 0) => {
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    return d;
+  };
+  return [
+    { id: "a1", title: "Point équipe SAS", allDay: false, start: at(9, 30), end: at(10), location: null },
+    { id: "a2", title: "Revue des specs 3GPP", allDay: false, start: at(14), end: at(15, 30), location: "Salle Mistral" },
+    { id: "a3", title: "Cours de data science", allDay: false, start: at(17, 45), end: at(19, 15), location: null },
+  ];
+};

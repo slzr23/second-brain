@@ -48,12 +48,12 @@ function store(p: Progress | null) {
   }
 }
 
-export function StrengthCard() {
+/** The state of a guided session, and the screens that go with it (what is coming, the player). */
+function useRunner() {
   const { activities } = useData();
   const [progress, setProgress] = useState<Progress | null>(stored);
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<GuidedSession | null>(null);
-  const today = sessionOfTheDay();
   const done = useMemo(() => activities.filter((a) => a.strength), [activities]);
 
   const begin = (session: GuidedSession) => {
@@ -65,6 +65,63 @@ export function StrengthCard() {
     setAsking(null);
     setOpen(true);
   };
+
+  const screens = (
+    <>
+      {asking && <Before session={asking} onStart={begin} onClose={() => setAsking(null)} />}
+      {open && progress && (
+        <Player
+          progress={progress}
+          onChange={(p) => {
+            store(p);
+            setProgress(p);
+          }}
+          onClose={() => setOpen(false)}
+          onEnd={() => {
+            store(null);
+            setProgress(null);
+            setOpen(false);
+          }}
+        />
+      )}
+    </>
+  );
+  /** Opens the one in progress, or asks about the given one. */
+  const launch = (session: GuidedSession) => (progress ? setOpen(true) : setAsking(session));
+  return { progress, setProgress, setOpen, launch, screens };
+}
+
+/** True once the morning mobility was done today. */
+export function useMobilityDone(): boolean {
+  const { activities } = useData();
+  const today = new Date().toDateString();
+  return activities.some((a) => a.strength?.session === "matin" && a.date.toDateString() === today);
+}
+
+/** The mobility session, as one line to tick off on the home page. */
+export function MobilityRow() {
+  const { progress, launch, screens } = useRunner();
+  const session = sessionById("matin")!;
+  const done = useMobilityDone();
+  return (
+    <>
+      <button className={`task-row${done ? " is-done" : ""}`} onClick={() => launch(session)} disabled={done}>
+        <span className="tick" data-done={done} aria-hidden>
+          {done && <Check size={14} weight="bold" />}
+        </span>
+        <span className="task-text">
+          {progress?.session === "matin" ? "Reprendre la mobilité" : "Mobilité du matin"}
+          <small>{session.minutes} min</small>
+        </span>
+      </button>
+      {screens}
+    </>
+  );
+}
+
+export function StrengthCard() {
+  const { progress, setProgress, setOpen, launch, screens } = useRunner();
+  const today = sessionOfTheDay();
 
   return (
     <section className="section">
@@ -98,29 +155,14 @@ export function StrengthCard() {
       )}
       <div className="tiles">
         {[today, ...SESSIONS.filter((s) => s !== today)].map((s) => (
-          <button key={s.id} className={s === today ? "tile today" : "tile"} onClick={() => (progress ? setOpen(true) : setAsking(s))}>
+          <button key={s.id} className={s === today ? "tile today" : "tile"} onClick={() => launch(s)}>
             <Barbell size={22} weight="fill" aria-hidden />
             <b>{s.name}</b>
             <span>{s.minutes} min</span>
           </button>
         ))}
       </div>
-      {asking && <Before session={asking} onStart={begin} onClose={() => setAsking(null)} />}
-      {open && progress && (
-        <Player
-          progress={progress}
-          onChange={(p) => {
-            store(p);
-            setProgress(p);
-          }}
-          onClose={() => setOpen(false)}
-          onEnd={() => {
-            store(null);
-            setProgress(null);
-            setOpen(false);
-          }}
-        />
-      )}
+      {screens}
     </section>
   );
 }

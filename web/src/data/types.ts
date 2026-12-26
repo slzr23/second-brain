@@ -285,6 +285,24 @@ export interface WeekStats {
   timeInZones: number[];
 }
 
+export interface Task {
+  id: string;
+  text: string;
+  done: boolean;
+  createdAt: Date;
+  doneAt: Date | null;
+}
+
+/** One line of the day's programme, read from the calendar by a function. */
+export interface AgendaEvent {
+  id: string;
+  title: string;
+  allDay: boolean;
+  start: Date | null;
+  end: Date | null;
+  location: string | null;
+}
+
 export interface DataSource {
   loading: boolean;
   entries: Entry[];
@@ -324,6 +342,18 @@ export interface DataSource {
   /** Fetches the new bank lines now; returns how many were added. */
   syncBank(): Promise<number>;
   addEntry(kind: EntryKind, text: string): Promise<void>;
+  /** Open tasks, then those ticked off today (older ones are kept but not shown). */
+  tasks: Task[];
+  addTask(text: string): Promise<void>;
+  setTaskDone(id: string, done: boolean): Promise<void>;
+  deleteTask(id: string): Promise<void>;
+  /** True once a calendar address is linked (the address itself stays on the server). */
+  agendaLinked: boolean;
+  /** Checks the secret iCal address and keeps it; returns how many events it holds today. */
+  linkAgenda(url: string): Promise<number>;
+  unlinkAgenda(): Promise<void>;
+  /** Today's events, Paris time. */
+  loadAgenda(): Promise<AgendaEvent[]>;
   addTransaction(transaction: NewTransaction): Promise<void>;
   tagTransaction(id: string, necessity: Necessity): Promise<void>;
   /** Your own choice of category: it also becomes the rule for that merchant. */

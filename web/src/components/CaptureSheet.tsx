@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, CaretLeft, CaretRight, FileArrowUp, MoonStars, NotePencil, type Icon } from "@phosphor-icons/react";
+import { ArrowDownLeft, ArrowUpRight, CaretLeft, CaretRight, CheckSquare, FileArrowUp, MoonStars, NotePencil, type Icon } from "@phosphor-icons/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Drawer } from "vaul";
@@ -6,12 +6,13 @@ import { useData } from "../data/context";
 import { NECESSITIES, NECESSITY_LABEL, type Necessity } from "../data/types";
 import { formatEuros } from "../lib/format";
 
-type Step = "menu" | "dream" | "note" | "expense" | "income";
+type Step = "menu" | "dream" | "note" | "task" | "expense" | "income";
 
 const ACTIONS: { step: Exclude<Step, "menu"> | "import"; label: string; hint: string; icon: Icon; tone: string }[] = [
   { step: "expense", label: "Dépense", hint: "Argent qui sort", icon: ArrowUpRight, tone: "out" },
   { step: "income", label: "Entrée d'argent", hint: "Salaire, remboursement, aide…", icon: ArrowDownLeft, tone: "income" },
   { step: "import", label: "Importer un fichier", hint: "Relevé bancaire, Bitstack, Revolut", icon: FileArrowUp, tone: "essentiel" },
+  { step: "task", label: "Tâche", hint: "Une chose à faire aujourd'hui", icon: CheckSquare, tone: "essentiel" },
   { step: "dream", label: "Rêve", hint: "Au réveil, avant qu'il s'efface", icon: MoonStars, tone: "dream" },
   { step: "note", label: "Note", hint: "Une idée, une pensée", icon: NotePencil, tone: "note" },
 ];
@@ -20,6 +21,7 @@ const TITLES: Record<Step, string> = {
   menu: "Ajouter",
   dream: "Rêve",
   note: "Note",
+  task: "Tâche",
   expense: "Dépense",
   income: "Entrée d'argent",
 };
@@ -34,8 +36,19 @@ const toCents = (value: string) => {
  * Everything the + button can add: money in or out, a bank or crypto file, a dream,
  * a note. Opens on a short menu, then the matching form, in the same iOS-style sheet.
  */
-export function CaptureSheet({ open, onOpenChange, onImport }: { open: boolean; onOpenChange: (open: boolean) => void; onImport: () => void }) {
-  const { addEntry, addTransaction } = useData();
+export function CaptureSheet({
+  open,
+  onOpenChange,
+  onImport,
+  startAt = "menu",
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onImport: () => void;
+  /** The form to open on, instead of the menu. */
+  startAt?: "menu" | "dream" | "note" | "task";
+}) {
+  const { addEntry, addTask, addTransaction } = useData();
   const [step, setStep] = useState<Step>("menu");
   const [text, setText] = useState("");
   const [amount, setAmount] = useState("");
@@ -45,12 +58,12 @@ export function CaptureSheet({ open, onOpenChange, onImport }: { open: boolean; 
 
   useEffect(() => {
     if (!open) return;
-    setStep("menu");
+    setStep(startAt);
     setText("");
     setAmount("");
     setLabel("");
     setNecessity(null);
-  }, [open]);
+  }, [open, startAt]);
 
   const money = step === "expense" || step === "income";
   const cents = toCents(amount);
@@ -67,6 +80,9 @@ export function CaptureSheet({ open, onOpenChange, onImport }: { open: boolean; 
       } else if (step === "income") {
         await addTransaction({ amountCents: cents, label: label.trim(), necessity: null });
         toast.success(`Entrée de ${formatEuros(cents)} enregistrée`);
+      } else if (step === "task") {
+        await addTask(text.trim());
+        toast.success("Tâche ajoutée");
       } else {
         await addEntry(step, text.trim());
         toast.success(step === "dream" ? "Rêve enregistré" : "Note enregistrée");
@@ -99,7 +115,7 @@ export function CaptureSheet({ open, onOpenChange, onImport }: { open: boolean; 
             </Drawer.Title>
             <Drawer.Close type="button">Annuler</Drawer.Close>
           </div>
-          <Drawer.Description className="sr-only">Ajoute une dépense, une entrée d'argent, un fichier à importer, un rêve ou une note.</Drawer.Description>
+          <Drawer.Description className="sr-only">Ajoute une dépense, une entrée d'argent, un fichier à importer, une tâche, un rêve ou une note.</Drawer.Description>
 
           {step === "menu" ? (
             <ul className="list action-list">
@@ -159,10 +175,10 @@ export function CaptureSheet({ open, onOpenChange, onImport }: { open: boolean; 
               ) : (
                 <textarea
                   className="field"
-                  rows={6}
+                  rows={step === "task" ? 3 : 6}
                   autoFocus
-                  aria-label={step === "dream" ? "Ton rêve" : "Ta note"}
-                  placeholder={step === "dream" ? "De quoi as-tu rêvé ?" : "Qu'as-tu en tête ?"}
+                  aria-label={step === "dream" ? "Ton rêve" : step === "task" ? "Ta tâche" : "Ta note"}
+                  placeholder={step === "dream" ? "De quoi as-tu rêvé ?" : step === "task" ? "Qu'y a-t-il à faire ?" : "Qu'as-tu en tête ?"}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                 />

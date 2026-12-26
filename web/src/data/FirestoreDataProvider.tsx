@@ -24,7 +24,26 @@ import { db, functions } from "../lib/firebase";
 import { DataContext } from "./context";
 import { mergeHistory } from "../import/history";
 import type { DaySnapshot } from "../lib/finance";
-import { accountHoldingId, isRun, trackerFor, type Activity, type AthleteProfile, type BankStatus, type DataSource, type DreamReport, type Entry, type HealthDay, type HydrationDay, type Holding, type HoldingInput, type PlannedSession, type Streams, type Transaction, type WeekStats } from "./types";
+import {
+  accountHoldingId,
+  isRun,
+  trackerFor,
+  type Activity,
+  type AthleteProfile,
+  type BankStatus,
+  type DataSource,
+  type DreamReport,
+  type Entry,
+  type HealthDay,
+  type HydrationDay,
+  type Holding,
+  type HoldingInput,
+  type PlannedSession,
+  type Streams,
+  type Task,
+  type Transaction,
+  type WeekStats,
+} from "./types";
 
 const toDate = (value: unknown) => (value instanceof Timestamp ? value.toDate() : new Date());
 
@@ -51,6 +70,14 @@ const mapEntry = (id: string, d: DocumentData): Entry => ({
   text: d.text,
   tags: d.tags ?? [],
   createdAt: toDate(d.createdAt),
+});
+
+const mapTask = (id: string, d: DocumentData): Task => ({
+  id,
+  text: d.text,
+  done: d.done === true,
+  createdAt: toDate(d.createdAt),
+  doneAt: d.doneAt ? toDate(d.doneAt) : null,
 });
 
 const mapTransaction = (id: string, d: DocumentData): Transaction => ({
@@ -151,6 +178,9 @@ const holdingDoc = ({ trackerSymbol, ...input }: HoldingInput) => ({
 
 export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { uid: string; ownerName: string | null; weekId: string; children: ReactNode }) {
   const entries = useLiveCollection(uid, "entries", "createdAt", mapEntry);
+  const tasks = useLiveCollection(uid, "tasks", "createdAt", mapTask, 200);
+  const [agendaLinked, setAgendaLinked] = useState(false);
+  useEffect(() => onSnapshot(doc(db, "users", uid, "agenda", "connection"), (snap) => setAgendaLinked(snap.exists())), [uid]);
   // The whole history (a few thousand small documents): yearly bars and daily balances need it.
   const transactions = useLiveCollection(uid, "transactions", "date", mapTransaction, 0, 120);
   const netWorthDays = useLiveCollection(uid, "netWorth", "day", mapSnapshot, 400);
@@ -169,13 +199,7 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
   useEffect(() => onSnapshot(doc(db, "users", uid, "profile", "athlete"), (snap) => setProfile(snap.exists() ? mapProfile(snap.data()) : null)), [uid]);
   useEffect(() => onSnapshot(doc(db, "users", uid, "bank", "connection"), (snap) => setBank(snap.exists() ? mapBank(snap.data()) : null)), [uid]);
 
-  useEffect(
-    () =>
-      onSnapshot(doc(db, "users", uid, "weeklyStats", weekId), (snap) =>
-        setWeek(snap.exists() ? ({ goalKm: 40, ...snap.data() } as WeekStats) : null),
-      ),
-    [uid, weekId],
-  );
+  useEffect(() => onSnapshot(doc(db, "users", uid, "weeklyStats", weekId), (snap) => setWeek(snap.exists() ? ({ goalKm: 40, ...snap.data() } as WeekStats) : null)), [uid, weekId]);
 
   const value = useMemo<DataSource>(
     () => ({
@@ -242,6 +266,32 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
       async syncBank() {
         const { data } = await httpsCallable<void, { added: number }>(functions, "bankSyncNow")();
         return data.added;
+      },
+      tasks: tasks ?? [],
+      async addTask(text) {
+        await addDoc(collection(db, "users", uid, "tasks"), { text, done: false, doneAt: null, createdAt: serverTimestamp() });
+      },
+      async setTaskDone(id, done) {
+        await updateDoc(doc(db, "users", uid, "tasks", id), { done, doneAt: done ? serverTimestamp() : null });
+      },
+      async deleteTask(id) {
+        await deleteDoc(doc(db, "users", uid, "tasks", id));
+      },
+      agendaLinked,
+      async linkAgenda(url) {
+        const { data } = await httpsCallable<{ url: string }, { today: number }>(functions, "agendaLink", { timeout: 30_000 })({ url });
+        return data.today;
+      },
+      async unlinkAgenda() {
+        await httpsCallable(functions, "agendaUnlink")();
+      },
+      async loadAgenda() {
+        const { data } = await httpsCallable<void, { events: { id: string; title: string; allDay: boolean; start: string | null; end: string | null; location: string | null }[] }>(
+          functions,
+          "agendaToday",
+          { timeout: 30_000 },
+        )();
+        return data.events.map((e) => ({ ...e, start: e.start ? new Date(e.start) : null, end: e.end ? new Date(e.end) : null }));
       },
       async addEntry(kind, text) {
         await addDoc(collection(db, "users", uid, "entries"), {
@@ -367,7 +417,26 @@ export function FirestoreDataProvider({ uid, ownerName, weekId, children }: { ui
         });
       },
     }),
-    [uid, ownerName, weekId, entries, transactions, activities, reports, week, holdings, netWorthDays, hydration, health, bank, profile, plan, stravaConnected],
+    [
+      uid,
+      ownerName,
+      weekId,
+      entries,
+      tasks,
+      agendaLinked,
+      transactions,
+      activities,
+      reports,
+      week,
+      holdings,
+      netWorthDays,
+      hydration,
+      health,
+      bank,
+      profile,
+      plan,
+      stravaConnected,
+    ],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

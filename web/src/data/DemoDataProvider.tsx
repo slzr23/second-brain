@@ -1,8 +1,22 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DataContext } from "./context";
-import { demoActivities, demoDreamReport, demoEntries, demoHealth, demoHoldings, demoHydration, demoPlan, demoProfile, demoStreams, keepDemoStreams, demoTransactions } from "./demo";
+import {
+  demoActivities,
+  demoAgenda,
+  demoDreamReport,
+  demoEntries,
+  demoHealth,
+  demoHoldings,
+  demoHydration,
+  demoPlan,
+  demoProfile,
+  demoStreams,
+  keepDemoStreams,
+  demoTasks,
+  demoTransactions,
+} from "./demo";
 import { mergeHistory } from "../import/history";
-import { accountHoldingId, trackerFor, type DataSource, type Entry, type Holding, type Transaction } from "./types";
+import { accountHoldingId, trackerFor, type DataSource, type Entry, type Holding, type Task, type Transaction } from "./types";
 
 /** In-memory data, so the demo is interactive without touching Firebase. */
 export function DemoDataProvider({ children }: { children: ReactNode }) {
@@ -13,6 +27,8 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState(demoProfile);
   const [plan, setPlan] = useState(demoPlan);
   const [stravaConnected, setStravaConnected] = useState(false);
+  const [tasks, setTasks] = useState<Task[]>(() => demoTasks());
+  const [agendaLinked, setAgendaLinked] = useState(true);
   // A short fake load, so the demo also shows the loading state.
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -69,8 +85,30 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
         const id = `app_${start.getTime()}`;
         setActivities((list) => [
           {
-            id, name, sport: "WeightTraining", date: start, distanceM: 0, durationS, elevationM: null, avgHr: null, maxHr: null, paceSecKm: 0, relativeEffort: null, report: null,
-            cadence: null, temperatureC: null, tags: [], description: null, location: null, laps: [], best: {}, hrHist: null, driftPct: null, feeling: { effort: null, pain }, strength: log, sending: null,
+            id,
+            name,
+            sport: "WeightTraining",
+            date: start,
+            distanceM: 0,
+            durationS,
+            elevationM: null,
+            avgHr: null,
+            maxHr: null,
+            paceSecKm: 0,
+            relativeEffort: null,
+            report: null,
+            cadence: null,
+            temperatureC: null,
+            tags: [],
+            description: null,
+            location: null,
+            laps: [],
+            best: {},
+            hrHist: null,
+            driftPct: null,
+            feeling: { effort: null, pain },
+            strength: log,
+            sending: null,
           },
           ...list,
         ]);
@@ -83,12 +121,47 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
       async syncBank() {
         return 0;
       },
+      tasks,
+      async addTask(text) {
+        setTasks((list) => [{ id: crypto.randomUUID(), text, done: false, createdAt: new Date(), doneAt: null }, ...list]);
+      },
+      async setTaskDone(id, done) {
+        setTasks((list) => list.map((t) => (t.id === id ? { ...t, done, doneAt: done ? new Date() : null } : t)));
+      },
+      async deleteTask(id) {
+        setTasks((list) => list.filter((t) => t.id !== id));
+      },
+      agendaLinked,
+      async linkAgenda() {
+        setAgendaLinked(true);
+        return demoAgenda().length;
+      },
+      async unlinkAgenda() {
+        setAgendaLinked(false);
+      },
+      async loadAgenda() {
+        return demoAgenda();
+      },
       async addEntry(kind, text) {
         const entry: Entry = { id: crypto.randomUUID(), kind, text, tags: [], createdAt: new Date() };
         setEntries((list) => [entry, ...list]);
       },
       async addTransaction({ amountCents, label, necessity }) {
-        const t: Transaction = { id: crypto.randomUUID(), amountCents, label, necessity, date: new Date(), merchant: null, source: "manual", account: null, transfer: null, bankCategory: null, category: null, categorySource: null, suggestedNecessity: null };
+        const t: Transaction = {
+          id: crypto.randomUUID(),
+          amountCents,
+          label,
+          necessity,
+          date: new Date(),
+          merchant: null,
+          source: "manual",
+          account: null,
+          transfer: null,
+          bankCategory: null,
+          category: null,
+          categorySource: null,
+          suggestedNecessity: null,
+        };
         setTransactions((list) => [t, ...list]);
       },
       async tagTransaction(id, necessity) {
@@ -173,7 +246,7 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
         setHoldings((list) => (list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? next : x)) : [...list, next]));
       },
     }),
-    [loading, entries, transactions, holdings, activities, profile, plan, stravaConnected],
+    [loading, entries, tasks, agendaLinked, transactions, holdings, activities, profile, plan, stravaConnected],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
