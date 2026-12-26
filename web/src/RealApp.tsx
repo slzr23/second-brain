@@ -1,14 +1,6 @@
 import { GoogleLogo } from "@phosphor-icons/react";
 import { FirebaseError } from "firebase/app";
-import {
-  getRedirectResult,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-  type User,
-} from "firebase/auth";
+import { getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { Shell } from "./components/Shell";
 import { FirestoreDataProvider } from "./data/FirestoreDataProvider";
@@ -61,7 +53,7 @@ function SignIn() {
       <div className="signin-mark">
         <img src={`${import.meta.env.BASE_URL}icon-512.png`} alt="" />
         <h1>Second cerveau</h1>
-        <p>Tes sorties, tes pensées et tes dépenses, au même endroit.</p>
+        <p>Sport · Pensées · Finance</p>
       </div>
       {error && <p className="error">{error}</p>}
       <button className="primary" onClick={signIn}>

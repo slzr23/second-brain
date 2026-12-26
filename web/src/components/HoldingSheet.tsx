@@ -71,7 +71,7 @@ export function HoldingSheet({
       toast.success(holding ? `${name.trim()} mis à jour` : `${name.trim()} ajouté`);
       onOpenChange(false);
     } catch {
-      toast.error("L'enregistrement a échoué. Vérifie ta connexion et réessaie.");
+      toast.error("Échec de l'enregistrement");
     } finally {
       setSaving(false);
     }
@@ -97,7 +97,7 @@ export function HoldingSheet({
               </Drawer.Title>
               <Drawer.Close type="button">Annuler</Drawer.Close>
             </div>
-            <Drawer.Description className="sr-only">Un compte d'épargne ou une ligne d'investissement.</Drawer.Description>
+            <Drawer.Description className="sr-only">Épargne ou placement</Drawer.Description>
 
             <Segmented id="holding-mode" label="Type de valeur" options={MODES} value={mode} onChange={setMode} />
 
@@ -136,29 +136,20 @@ export function HoldingSheet({
                     À la main
                   </button>
                   {TRACKERS.map((t) => (
-                    <button
-                      key={t.symbol}
-                      type="button"
-                      role="radio"
-                      className="chip tone-income"
-                      aria-checked={tracker === t.symbol}
-                      onClick={() => setTracker(t.symbol)}
-                    >
+                    <button key={t.symbol} type="button" role="radio" className="chip tone-income" aria-checked={tracker === t.symbol} onClick={() => setTracker(t.symbol)}>
                       {t.label}
                     </button>
                   ))}
                 </div>
-                {tracker && (
-                  <p className="hint">
-                    {isDirectTracker(tracker)
-                      ? "La valeur d'une part sera chaque soir le cours du jour."
-                      : "La valeur suivra chaque soir l'évolution du cours, à partir de celle que tu saisis."}
-                  </p>
-                )}
+                {tracker && <p className="hint">{isDirectTracker(tracker) ? "Valeur = cours du jour, chaque soir" : "Valeur suit le cours chaque soir, depuis ta saisie"}</p>}
               </>
             )}
 
-            {valid && <p className="total-preview">Valeur : <b className="num">{formatEuros(holdingValueCents({ units: u, unitPrice: p }))}</b></p>}
+            {valid && (
+              <p className="total-preview">
+                Valeur : <b className="num">{formatEuros(holdingValueCents({ units: u, unitPrice: p }))}</b>
+              </p>
+            )}
 
             <button className="primary" disabled={!valid || saving}>
               {saving ? "Enregistrement…" : "Enregistrer"}

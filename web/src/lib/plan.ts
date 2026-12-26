@@ -315,7 +315,7 @@ export function scoreSession(a: Activity, { target: t, extra, partOf }: Match): 
       name: "Durée",
       weight,
       value: within(minutes, low * 0.9, high * 1.1, Math.max(high * 0.35, 20)),
-      text: `${formatDuration(minutes * 60)} pour ${minutesText(t.minutes)} prévues${extra.length ? `, en ${extra.length + 1} fois` : ""}`,
+      text: `${formatDuration(minutes * 60)} · prévu ${minutesText(t.minutes)}${extra.length ? ` · en ${extra.length + 1} fois` : ""}`,
     });
   };
 
@@ -355,7 +355,7 @@ export function scoreSession(a: Activity, { target: t, extra, partOf }: Match): 
         text:
           right === wanted.count && reps.length === wanted.count
             ? `${label}, comme prévu`
-            : `${reps.length} bloc${reps.length > 1 ? "s" : ""} rapide${reps.length > 1 ? "s" : ""} pour ${label}`,
+            : `${reps.length} bloc${reps.length > 1 ? "s" : ""} rapide${reps.length > 1 ? "s" : ""} · prévu ${label}`,
       });
     }
     if (t.free && !stopped) {
@@ -370,7 +370,7 @@ export function scoreSession(a: Activity, { target: t, extra, partOf }: Match): 
         name: "Allures",
         weight: 3,
         value: clamp(good.reduce((s, v) => s + v, 0) / reps.length - (rushed ? 0.15 : 0)),
-        text: `${inside} bloc${inside > 1 ? "s" : ""} sur ${reps.length} ${t.free ? `pas plus vite que ${formatPace(pace[0])}` : `dans l'allure visée (${paceText(pace)})`}${rushed ? ", premier trop rapide" : ""}`,
+        text: `${inside}/${reps.length} blocs ${t.free ? `pas plus vite que ${formatPace(pace[0])}` : `dans l'allure (${paceText(pace)})`}${rushed ? " · premier trop rapide" : ""}`,
       });
     }
     const peaks = reps.filter((r) => r.max);
@@ -381,7 +381,7 @@ export function scoreSession(a: Activity, { target: t, extra, partOf }: Match): 
         name: "FC",
         weight: 2,
         value: peaks.reduce((s, r) => s + clamp(1 - Math.max(0, r.max! - wanted.hrMax! - 2) / 15), 0) / peaks.length,
-        text: under === peaks.length ? `Sous ${wanted.hrMax} bpm à chaque bloc` : `Jusqu'à ${over} bpm au-dessus des ${wanted.hrMax} prévus`,
+        text: under === peaks.length ? `Sous ${wanted.hrMax} bpm à chaque bloc` : `+${over} bpm au-dessus de ${wanted.hrMax}`,
       });
     }
     const rests = reps.flatMap((r) => (r.restS ? [r.restS] : []));
@@ -391,7 +391,7 @@ export function scoreSession(a: Activity, { target: t, extra, partOf }: Match): 
         name: "Récupérations",
         weight: 1,
         value: within(mean, wanted.restS * 0.85, wanted.restS * 1.2, wanted.restS * 0.6),
-        text: `${formatClock(mean)} en moyenne pour ${formatClock(wanted.restS)}`,
+        text: `${formatClock(mean)} · prévu ${formatClock(wanted.restS)}`,
       });
     }
     if (reps.length && t.warmUpMin) {
@@ -404,7 +404,7 @@ export function scoreSession(a: Activity, { target: t, extra, partOf }: Match): 
         name: coolWanted ? "Échauffement, retour au calme" : "Échauffement",
         weight: 1,
         value: clamp(warm / (t.warmUpMin * 0.85)) * (coolWanted ? 0.6 : 1) + (coolWanted ? clamp(cool / (coolWanted * 0.7)) * 0.4 : 0),
-        text: `${Math.round(warm)} min pour ${t.warmUpMin}${coolWanted ? `, puis ${Math.round(cool)} min pour ${coolWanted}` : ""}`,
+        text: `${Math.round(warm)} min · prévu ${t.warmUpMin}${coolWanted ? ` · retour ${Math.round(cool)} min · prévu ${coolWanted}` : ""}`,
       });
     }
     volume(1);
@@ -418,10 +418,10 @@ export function scoreSession(a: Activity, { target: t, extra, partOf }: Match): 
   const worst = [...criteria].sort((x, y) => (1 - y.value) * y.weight - (1 - x.value) * x.weight)[0];
   const lost = ((1 - worst.value) * worst.weight * 10) / weight;
   const verdict = stopped
-    ? "Écourtée pour une gêne : bonne décision."
+    ? "Écourtée pour une gêne : bon choix."
     : total >= 8.5
       ? "Séance respectée."
-      : `${total >= 5 ? "Dans l'esprit" : "Loin de ce qui était prévu"}.${lost >= 0.8 ? ` À revoir : ${THE[worst.name] ?? worst.name.toLowerCase()}` : ""}.`;
+      : `${total >= 5 ? "Dans l'esprit" : "Hors plan"}${lost >= 0.8 ? ` · à revoir : ${THE[worst.name] ?? worst.name.toLowerCase()}` : ""}`;
   return { total, verdict, criteria };
 }
 

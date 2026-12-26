@@ -19,25 +19,22 @@ const KIND = {
 
 function WeeklyThemes() {
   const { dreamReport } = useData();
+  if (!dreamReport) return null;
   return (
-    <div className="card">
-      <p className="card-title">Thèmes de la semaine</p>
-      {dreamReport ? (
-        <>
-          <p className="report-text">{dreamReport.summary}</p>
-          <div className="themes">
-            {dreamReport.themes.map((t) => (
-              <span key={t.name} className="theme">
-                {t.name}
-                <b className="num">{t.count}</b>
-              </span>
-            ))}
-          </div>
-        </>
-      ) : (
-        <p className="empty">Chaque dimanche, Claude lit tes rêves de la semaine et résume ici ce qui revient.</p>
-      )}
-    </div>
+    <section className="section" style={{ marginTop: 16 }}>
+      <div className="card">
+        <p className="card-title">Thèmes de la semaine</p>
+        <p className="report-text">{dreamReport.summary}</p>
+        <div className="themes">
+          {dreamReport.themes.map((t) => (
+            <span key={t.name} className="theme">
+              {t.name}
+              <b className="num">{t.count}</b>
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -52,11 +49,7 @@ export function Thoughts() {
         <Segmented id="thoughts-filter" label="Afficher" options={FILTERS} value={filter} onChange={setFilter} />
       </div>
 
-      {filter !== "note" && (
-        <section className="section" style={{ marginTop: 16 }}>
-          <WeeklyThemes />
-        </section>
-      )}
+      {filter !== "note" && <WeeklyThemes />}
 
       <section className="section">
         <div className="section-header">
@@ -65,9 +58,7 @@ export function Thoughts() {
         </div>
         {shown.length === 0 ? (
           <div className="card">
-            <p className="empty">
-              Rien ici pour l'instant. Note ton prochain rêve au réveil avec l'Action Button ou le bouton +, avant qu'il s'efface.
-            </p>
+            <p className="empty">Aucune entrée</p>
           </div>
         ) : (
           groupByDay(shown, (e) => e.createdAt).map((group) => (

@@ -12,7 +12,6 @@ import { formatEuros } from "../../lib/format";
 import { useRoute } from "../../lib/route";
 import { FinanceSwitch, Gain, groupColor, LinkRow } from "./shared";
 
-
 /** Patrimoine: savings and investments (not the current account), where they sit, how they evolve. */
 export function Overview() {
   const { holdings: all, transactions } = useData();
@@ -60,7 +59,7 @@ export function Overview() {
               </ul>
             </div>
           ) : (
-            <p className="empty">Importe un relevé ou ajoute un placement avec le bouton + pour voir ton patrimoine ici.</p>
+            <p className="empty">Aucun placement</p>
           )}
         </div>
       </section>
@@ -134,9 +133,7 @@ export function Overview() {
                   <span className="list-row-title" style={{ display: "block" }}>
                     {g.name}
                   </span>
-                  <span className="list-row-sub">
-                    {g.holdings.length > 1 ? `${g.holdings.length} lignes` : g.holdings[0].name === g.name ? "Compte" : g.holdings[0].name}
-                  </span>
+                  <span className="list-row-sub">{g.holdings.length > 1 ? `${g.holdings.length} lignes` : g.holdings[0].name === g.name ? "Compte" : g.holdings[0].name}</span>
                 </span>
                 <span className="value-stack">
                   <span className="list-row-value num">{formatEuros(g.cents)}</span>

@@ -50,7 +50,7 @@ export function Account({ name }: { name: string }) {
             </>
           ) : (
             <p className="empty" style={{ marginTop: 8 }}>
-              L'historique se construira jour après jour à partir d'aujourd'hui.
+              Historique à partir d'aujourd'hui
             </p>
           )}
         </div>

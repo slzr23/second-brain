@@ -93,9 +93,7 @@ export function TransactionSheet({ transaction: t, onOpenChange }: { transaction
                     </button>
                   </div>
                   <p className="hint">
-                    {outside
-                      ? `Compté à part : ni revenu, ni dépense, ni dans les moyennes${live.oneOff == null ? " (repéré tout seul : prêt ou grosse rentrée ponctuelle)" : ""}.`
-                      : "Hors budget, pour un prêt, un don ou un achat ponctuel qui fausserait le mois."}
+                    {outside ? `À part : hors revenus, dépenses et moyennes${live.oneOff == null ? " (repéré automatiquement)" : ""}` : "Hors budget : prêt, don, achat ponctuel"}
                   </p>
                 </>
               )}
@@ -111,7 +109,7 @@ export function TransactionSheet({ transaction: t, onOpenChange }: { transaction
                     ))}
                   </div>
 
-                  <h3 className="tx-sheet-title">Ça comptait vraiment ?</h3>
+                  <h3 className="tx-sheet-title">Nécessité</h3>
                   <div className="sort-actions" role="group" aria-label="Nécessité">
                     {NECESSITIES.map((n) => (
                       <button
@@ -131,7 +129,7 @@ export function TransactionSheet({ transaction: t, onOpenChange }: { transaction
               <button className="danger" style={{ marginTop: 20 }} onClick={remove}>
                 {confirming ? "Confirmer la suppression" : "Supprimer ce mouvement"}
               </button>
-              {confirming && live.source === "bank" && <p className="hint">Ligne venue de la banque : si elle date de moins de 10 jours, la prochaine synchro peut la remettre.</p>}
+              {confirming && live.source === "bank" && <p className="hint">Ligne bancaire : une synchro récente peut la remettre</p>}
             </>
           )}
         </Drawer.Content>

@@ -103,12 +103,18 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
         };
         const parsed = await Promise.all(files.map(async (f) => parseImportFile(await f.arrayBuffer(), ctx)));
         const kinds = new Set(parsed.map((p) => p.kind));
-        if (kinds.size > 1) throw new Error("Importe les relevés bancaires, les exports crypto et l'historique Strava séparément.");
+        if (kinds.size > 1) throw new Error("Relevés, exports crypto et historique Strava : un type à la fois");
         const format = parsed[0].format;
 
         if (parsed[0].kind === "activities") {
           const items = [...new Map(parsed.flatMap((p) => (p.kind === "activities" ? p.activities : [])).map((a) => [a.id, a])).values()];
-          if (!cancelled) setState({ step: "activities", items, plan: parsed.flatMap((p) => (p.kind === "activities" ? p.plan : [])), summary: summarizeActivities(items, new Set(data.current.activityIds)) });
+          if (!cancelled)
+            setState({
+              step: "activities",
+              items,
+              plan: parsed.flatMap((p) => (p.kind === "activities" ? p.plan : [])),
+              summary: summarizeActivities(items, new Set(data.current.activityIds)),
+            });
         } else if (parsed[0].kind === "bank") {
           // First file of this account: guess it from the content (a savings account only
           // moves money to and from your own accounts, plus yearly interest).
@@ -177,7 +183,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
       console.error(error);
       setState({
         step: "error",
-        message: `L'import s'est interrompu (${(error as Error).message}). Relance-le : les opérations déjà écrites ne seront pas dupliquées.`,
+        message: `Import interrompu : ${(error as Error).message}. Relancer, sans doublon.`,
       });
     }
   }
@@ -193,7 +199,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
       onOpenChange(false);
     } catch (error) {
       console.error(error);
-      setState({ step: "error", message: `L'import s'est interrompu (${(error as Error).message}). Relance-le : rien ne sera dupliqué.` });
+      setState({ step: "error", message: `Import interrompu : ${(error as Error).message}. Relancer, sans doublon.` });
     }
   }
 
@@ -234,7 +240,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
     } catch {
       setState({
         step: "error",
-        message: "L'enregistrement a échoué. Vérifie ta connexion et réessaie.",
+        message: "Échec de l'enregistrement",
       });
     }
   }
@@ -254,7 +260,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
             </Drawer.Title>
             <Drawer.Close type="button">Annuler</Drawer.Close>
           </div>
-          <Drawer.Description className="sr-only">Importe un relevé bancaire ou un export crypto au format CSV.</Drawer.Description>
+          <Drawer.Description className="sr-only">Relevé bancaire ou export crypto (CSV)</Drawer.Description>
 
           <div className="sheet-body">
             <label
@@ -297,11 +303,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                 ))}
               </ul>
             )}
-            {state.step === "pick" && (
-              <p className="hint">
-                Relevé Caisse d'Épargne, historique Bitstack ou relevé crypto Revolut, ou historique Strava (.json). Tu peux en ajouter plusieurs, un par un ou d'un coup.
-              </p>
-            )}
+            {state.step === "pick" && <p className="hint">Caisse d'Épargne, Bitstack, Revolut (CSV) ou historique Strava (.json). Plusieurs fichiers possibles.</p>}
             {state.step === "reading" && <p className="hint">Lecture…</p>}
             {state.step === "error" && (
               <p className="error" style={{ marginTop: 12 }}>
@@ -338,11 +340,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                   />
                   <span className="secondary">€</span>
                 </label>
-                <p className={balanceCents === null ? "hint warn" : "hint"}>
-                  {balanceCents === null
-                    ? "Sans le solde actuel, ce compte n'apparaîtra pas dans Patrimoine (tu pourras l'ajouter plus tard)."
-                    : "Le compte apparaîtra dans Patrimoine avec son évolution mois par mois."}
-                </p>
+                <p className={balanceCents === null ? "hint warn" : "hint"}>{balanceCents === null ? "Sans solde : compte absent de Patrimoine" : "Compte ajouté à Patrimoine"}</p>
               </>
             )}
 
@@ -419,9 +417,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                 ])}
                 <div className="field-row">
                   <span>Investi net</span>
-                  <span className="value num">
-                    {formatEuros(state.positions.reduce((sum, p) => sum + p.platforms.reduce((s2, pl) => s2 + pl.investedCents, 0), 0))}
-                  </span>
+                  <span className="value num">{formatEuros(state.positions.reduce((sum, p) => sum + p.platforms.reduce((s2, pl) => s2 + pl.investedCents, 0), 0))}</span>
                 </div>
               </div>
             )}
@@ -435,10 +431,7 @@ export function ImportSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                     Plateformes seulement
                   </button>
                 </div>
-                <p className="hint">
-                  Les cryptos retirées vers ton wallet sont toujours à toi, sauf si tu les as dépensées depuis. Importe toutes tes plateformes ensemble : ce qui
-                  passe par ton wallet d'une plateforme à l'autre n'est alors compté qu'une fois.
-                </p>
+                <p className="hint">Wallet : cryptos retirées des plateformes. Importer toutes les plateformes ensemble pour ne rien compter deux fois.</p>
               </>
             )}
 

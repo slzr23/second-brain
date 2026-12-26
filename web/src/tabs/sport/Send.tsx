@@ -28,12 +28,12 @@ export function StravaLink() {
       <div className="card">
         {stravaConnected ? (
           <p className="send-state ok">
-            <CheckCircle size={20} weight="fill" aria-hidden /> Connecté : tes séances de renfo partent sur Strava quand tu les termines.
+            <CheckCircle size={20} weight="fill" aria-hidden /> Strava connecté · renfo envoyé à la fin
           </p>
         ) : (
           <>
             <p className="secondary" style={{ fontSize: 15 }}>
-              Pour envoyer tes séances de renfo sur Strava. L'app peut seulement ajouter des activités.
+              Envoi du renfo sur Strava (ajout seul)
             </p>
             <button type="button" className="send-button" disabled={busy} onClick={connect}>
               {busy ? "Connexion…" : "Connecter Strava"}
@@ -62,7 +62,7 @@ export function SendCard({ a }: { a: Activity }) {
   if (!stravaConnected) {
     return (
       <button className="card more-button" style={{ marginBottom: 12 }} onClick={() => navigate({ tab: "sport", path: ["profil"] })}>
-        Connecter Strava pour l'envoyer
+        Connecter Strava
       </button>
     );
   }
@@ -82,7 +82,7 @@ export function SendCard({ a }: { a: Activity }) {
     <div className="card" style={{ marginBottom: 12 }}>
       {problem && (
         <p className="send-state ko">
-          <WarningCircle size={18} weight="fill" aria-hidden /> Pas encore sur Strava : {problem}
+          <WarningCircle size={18} weight="fill" aria-hidden /> Non envoyé : {problem}
         </p>
       )}
       <button className="send-button" disabled={busy} onClick={send} style={{ marginTop: problem ? 10 : 0 }}>

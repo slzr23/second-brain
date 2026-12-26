@@ -45,7 +45,7 @@ export function SortDeck({ items }: { items: Transaction[] }) {
     setAsking(true);
     try {
       const n = await classifyNow();
-      toast.success(n ? `${n} dépenses ont une proposition` : "Rien de nouveau à proposer");
+      toast.success(n ? `${n} dépenses ont une proposition` : "Aucune proposition");
     } catch (error) {
       toast.error(`Le tri a échoué : ${(error as Error).message}`);
     } finally {
@@ -69,12 +69,12 @@ export function SortDeck({ items }: { items: Transaction[] }) {
         {queue.length > 1 && <div className="deck-under" aria-hidden />}
       </div>
 
-      <p className="hint deck-hint">Glisse à droite pour accepter la proposition, à gauche pour plus tard.</p>
+      <p className="hint deck-hint">→ accepter · ← plus tard</p>
 
       {withoutProposal > 0 && (
         <button className="add-row" onClick={askClaude} disabled={asking}>
           <Sparkle size={18} weight="fill" aria-hidden />
-          {asking ? "Claude trie… (jusqu'à quelques minutes)" : `Proposer un tri pour ${withoutProposal} dépense${withoutProposal > 1 ? "s" : ""}`}
+          {asking ? "Tri en cours…" : `Proposer un tri pour ${withoutProposal} dépense${withoutProposal > 1 ? "s" : ""}`}
         </button>
       )}
 

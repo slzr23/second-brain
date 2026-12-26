@@ -38,10 +38,10 @@ export function Profile() {
       return n >= low && n <= high ? n : undefined;
     };
     const [maxHr, restHr] = [number(max, 140, 230), number(rest, 30, 100)];
-    if (maxHr === undefined || restHr === undefined) return toast.error("Vérifie tes fréquences cardiaques.");
+    if (maxHr === undefined || restHr === undefined) return toast.error("FC invalide");
     const targetS = parseTime(target);
     const wantsGoal = name.trim() || date || target.trim();
-    if (wantsGoal && (!name.trim() || !date || !targetS)) return toast.error("Pour l'objectif, il faut le nom, la date et le temps visé (par exemple 1:30:00).");
+    if (wantsGoal && (!name.trim() || !date || !targetS)) return toast.error("Objectif : nom, date et temps visé (1:30:00)");
     try {
       await saveProfile({ maxHr, restHr, goal: wantsGoal ? { name: name.trim(), date, distance, targetS: targetS! } : null, records: profile?.records ?? {} });
       toast.success("Profil enregistré");
@@ -69,8 +69,7 @@ export function Profile() {
           </label>
         </div>
         <p className="hint">
-          Zones actuelles : {ZONE_NAMES.map((z, i) => `${z} ${i === 4 ? `dès ${bounds[4]}` : `${bounds[i]}-${bounds[i + 1] - 1}`}`).join(", ")}. Tes footings sont comparés à{" "}
-          {referenceHr(h)} bpm.
+          {ZONE_NAMES.map((z, i) => `${z} ${i === 4 ? `${bounds[4]}+` : `${bounds[i]}-${bounds[i + 1] - 1}`}`).join(" · ")} · référence footing {referenceHr(h)} bpm
         </p>
       </section>
       <section className="section">

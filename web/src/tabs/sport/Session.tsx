@@ -99,7 +99,7 @@ function Laps({ a, h, streams }: { a: Activity; h: Heart; streams: Streams | nul
           </table>
           {some && (
             <p className="hint" style={{ margin: "10px 0 0" }}>
-              * Battements perdus dans la minute qui suit. S'ils diminuent au fil de la séance, la fatigue s'installe.
+              * FC perdue dans la minute suivante
             </p>
           )}
         </div>
@@ -128,9 +128,6 @@ function Laps({ a, h, streams }: { a: Activity; h: Heart; streams: Streams | nul
             </li>
           ))}
         </ul>
-        <p className="hint" style={{ margin: "8px 0 0" }}>
-          Km, allure, et FC moyenne. Plus la barre est longue, plus tu vas vite.
-        </p>
       </div>
     </section>
   );
@@ -186,7 +183,7 @@ function Similar({ a, h }: { a: Activity; h: Heart }) {
           );
         })}
       </ul>
-      {!easy && <p className="hint">Regarde aussi la FC : la même allure avec moins de battements, c'est un progrès.</p>}
+      {!easy && <p className="hint">À même allure, FC plus basse = progrès</p>}
     </section>
   );
 }
@@ -387,7 +384,7 @@ export function Session({ id }: { id: string }) {
                   <p className="curve-title">Fréquence cardiaque</p>
                   <SessionCurve data={data} field="hr" color="var(--red)" bands={bands} format={(v) => `${Math.round(v)} bpm`} />
                   <p className="hint" style={{ margin: "8px 0 0" }}>
-                    Glisse ton doigt sur une courbe pour lire les deux au même moment.{bands.length > 0 && " Les bandes grises sont tes blocs rapides."}
+                    {bands.length > 0 && "Bandes grises : blocs rapides"}
                   </p>
                 </div>
               </section>
@@ -417,7 +414,7 @@ export function Session({ id }: { id: string }) {
                         ),
                     )}
                   </ul>
-                  {!h.known && <p className="hint">Zones estimées depuis tes données. Pour des zones justes, renseigne ta FC max et ta FC au repos dans ton profil.</p>}
+                  {!h.known && <p className="hint">Zones estimées · renseigne FC max et FC repos dans le profil</p>}
                 </div>
               </section>
             )}
@@ -431,7 +428,7 @@ export function Session({ id }: { id: string }) {
             {morning && (morning.sleep || morning.restingHr) && (
               <section className="section">
                 <div className="section-header">
-                  <h2>Ta santé ce matin-là</h2>
+                  <h2>Ce matin-là</h2>
                 </div>
                 <div className="card">
                   <div className="stats" style={{ marginTop: 0 }}>
@@ -469,7 +466,7 @@ export function Session({ id }: { id: string }) {
           {confirming ? "Confirmer la suppression" : "Supprimer cette séance"}
         </button>
       )}
-      {run && !a.laps.length && !streams && <p className="hint">Tours et courbes absents : cette séance a été importée sans son détail.</p>}
+      {run && !a.laps.length && !streams && <p className="hint">Pas de tours ni de courbes (import sans détail)</p>}
     </div>
   );
 }

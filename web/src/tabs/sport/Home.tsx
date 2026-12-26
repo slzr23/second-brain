@@ -18,18 +18,12 @@ const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long" });
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Form this morning and the next session, in one card. */
-export function Today({ empty }: { empty?: string }) {
+export function Today() {
   const { activities, health } = useData();
   const h = useHeart();
   const r = readiness(activities, health, h);
   const next = useNext();
-  if (!r && !next) {
-    return empty ? (
-      <div className="card">
-        <p className="empty">{empty}</p>
-      </div>
-    ) : null;
-  }
+  if (!r && !next) return null;
   return (
     <div className={r ? `card shape shape-${r.level}` : "card"}>
       {r && (
@@ -63,7 +57,7 @@ function Week() {
     return (
       <div className="card">
         <p className="card-title">Cette semaine</p>
-        <p className="empty">Ton bilan apparaîtra après ta première sortie synchronisée depuis Strava.</p>
+        <p className="empty">Aucune sortie</p>
       </div>
     );
   }
@@ -133,7 +127,7 @@ export function MonthCard({ bare = false }: { bare?: boolean }) {
         </div>
       </div>
       <p className="hint" style={{ margin: "12px 0 0" }}>
-        {capitalize(last)} en entier : {previous.sessions} séance{previous.sessions > 1 ? "s" : ""}, {Math.round(previous.km)} km.
+        {capitalize(last)} : {previous.sessions} séance{previous.sessions > 1 ? "s" : ""} · {Math.round(previous.km)} km
       </p>
     </div>
   );
@@ -143,18 +137,18 @@ export function PaceVerdict({ diff }: { diff: number | null }) {
   if (diff === null)
     return (
       <p className="secondary" style={{ fontSize: 15 }}>
-        Encore quelques footings avec FC pour mesurer ta progression.
+        Pas assez de footings avec FC
       </p>
     );
   if (Math.abs(diff) < 5)
     return (
       <p className="secondary" style={{ fontSize: 15 }}>
-        Stable par rapport aux 6 semaines d'avant.
+        Stable vs 6 semaines
       </p>
     );
   return (
     <p className={`verdict ${diff < 0 ? "good" : "bad"}`}>
-      {Math.abs(diff)} s/km plus {diff < 0 ? "rapide" : "lent"} <span>que les 6 semaines d'avant</span>
+      {Math.abs(diff)} s/km plus {diff < 0 ? "rapide" : "lent"} <span>vs 6 semaines</span>
     </p>
   );
 }
@@ -176,7 +170,7 @@ function Latest() {
       </div>
       {latest.length === 0 ? (
         <div className="card">
-          <p className="empty">Aucune sortie pour l'instant. Importe ton historique Strava avec le bouton +.</p>
+          <p className="empty">Aucune sortie</p>
         </div>
       ) : (
         <ul className="list">

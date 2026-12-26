@@ -35,7 +35,7 @@ export function Hydration() {
           <span className="unit">L</span>
         </p>
         <p className="secondary" style={{ fontSize: 15 }}>
-          {now >= GOAL_ML ? "Objectif de 2 L atteint" : `Encore ${litres(GOAL_ML - now)} L pour atteindre 2 L`}
+          {now >= GOAL_ML ? "2 L atteints" : `Reste ${litres(GOAL_ML - now)} L`}
         </p>
         <div className="water-bar" role="progressbar" aria-valuemin={0} aria-valuemax={GOAL_ML} aria-valuenow={now} aria-label="Eau bue aujourd'hui">
           <span style={{ width: `${Math.min(100, (now / GOAL_ML) * 100)}%` }} />

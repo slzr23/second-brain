@@ -34,12 +34,12 @@ const dayFmt = new Intl.DateTimeFormat("fr-FR", {
 /** "+12 % vs le mois dernier", coloured by whether that is good news. */
 function Change({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boolean }) {
   if (pct === null) return null;
-  if (pct === 0) return <span className="change">comme le mois dernier</span>;
+  if (pct === 0) return <span className="change">= mois dernier</span>;
   const good = pct > 0 === goodWhenUp;
   return (
     <span className={`change ${good ? "good" : "bad"}`}>
       {pct > 0 ? "+" : "−"}
-      {Math.abs(pct)} % vs le mois dernier
+      {Math.abs(pct)} % vs mois dernier
     </span>
   );
 }
@@ -82,16 +82,21 @@ export function Current() {
       <FinanceSwitch value="courant" />
       <section className="section">
         <div className="card">
-          <p className="card-title">{run.leftCents !== null ? "Il te reste avant la paie" : `Dépensé depuis le ${dayFmt.format(current.period.start)}`}</p>
+          <p className="card-title">{run.leftCents !== null ? "Reste avant la paie" : `Dépensé depuis le ${dayFmt.format(current.period.start)}`}</p>
           <p className={`hero-value${run.leftCents !== null && run.leftCents < 0 ? " negative" : ""}`}>
             <NumberFlow value={(run.leftCents ?? current.spentCents) / 100} locales="fr-FR" format={{ style: "currency", currency: "EUR" }} />
           </p>
           <p className="secondary" style={{ fontSize: 15 }}>
             {run.leftCents === null
-              ? "Relie ta banque plus bas pour voir ce qu'il te reste."
-              : run.upcomingCents > 0 || run.oneOffCents > 0
-                ? `Solde ${formatEuros(run.balanceCents!)}${run.upcomingCents > 0 ? `, moins ${formatEuros(run.upcomingCents)} de prélèvements prévus` : ""}${run.oneOffCents > 0 ? `, sans les ${formatEuros(run.oneOffCents)} hors budget (prêt, don…) encore sur le compte` : ""}. Paie dans ${run.daysToPayday} jour${run.daysToPayday > 1 ? "s" : ""}.`
-                : `Solde du compte, aucun prélèvement prévu d'ici là. Paie dans ${run.daysToPayday} jour${run.daysToPayday > 1 ? "s" : ""}.`}
+              ? "Banque non reliée"
+              : [
+                  run.daysToPayday > 0 ? `Paie J-${run.daysToPayday}` : "Paie aujourd'hui",
+                  `solde ${formatEuros(run.balanceCents!)}`,
+                  run.upcomingCents > 0 && `−${formatEuros(run.upcomingCents)} prélevés à venir`,
+                  run.oneOffCents > 0 && `${formatEuros(run.oneOffCents)} hors budget exclus`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
           </p>
         </div>
 
@@ -117,7 +122,7 @@ export function Current() {
                 <span>Mis de côté</span>
                 <span className="flow-value">
                   <b className="num">{formatEuros(current.savedCents)}</b>
-                  {current.savedOneOffCents > 0 && <span className="change">sur ta paie, sans les {formatEuros(current.savedOneOffCents)} hors budget placés</span>}
+                  {current.savedOneOffCents > 0 && <span className="change">sans {formatEuros(current.savedOneOffCents)} hors budget</span>}
                 </span>
               </li>
             )}
@@ -130,15 +135,15 @@ export function Current() {
                     {current.oneOffInCents > 0 && current.oneOffOutCents > 0 ? " · " : ""}
                     {current.oneOffOutCents > 0 ? `−${formatEuros(current.oneOffOutCents)}` : ""}
                   </b>
-                  <span className="change">prêt, don… compté à part</span>
+                  <span className="change">à part</span>
                 </span>
               </li>
             )}
           </ul>
           {usual.periods >= 2 && (
             <p className="hint" style={{ margin: "10px 0 0" }}>
-              Sur tes {usual.periods} derniers mois, tu gagnes {formatEuros(usual.earnedCents)} et tu dépenses {formatEuros(usual.spentCents)} en moyenne :{" "}
-              {capacity >= 0 ? `tu peux mettre environ ${formatEuros(capacity)} de côté par mois.` : `tu dépenses ${formatEuros(-capacity)} de plus que tu ne gagnes.`}
+              Moyenne {usual.periods} mois : +{formatEuros(usual.earnedCents)} / −{formatEuros(usual.spentCents)} · {capacity >= 0 ? "+" : "−"}
+              {formatEuros(Math.abs(capacity))} par mois
             </p>
           )}
         </div>
@@ -147,7 +152,7 @@ export function Current() {
       {categories.length > 0 && (
         <section className="section">
           <div className="section-header">
-            <h2>Où est passé ton salaire</h2>
+            <h2>Par catégorie</h2>
           </div>
           <ul className="list">
             {categories.map(([key, cents]) => {
@@ -170,7 +175,7 @@ export function Current() {
                         />
                       </span>
                       <span className="list-row-sub">
-                        {avg ? `${formatEuros(Math.round(avg))} en moyenne` : "Nouveau ce mois-ci"}
+                        {avg ? `moy. ${formatEuros(Math.round(avg))}` : "Nouveau"}
                         {pct !== null && pct !== 0 && (
                           <span className={pct > 0 ? "bad" : "good"}>
                             {" · "}
@@ -186,14 +191,13 @@ export function Current() {
               );
             })}
           </ul>
-          <p className="hint">Moyenne de tes derniers mois complets ; le pourcentage compare au mois dernier.</p>
         </section>
       )}
 
       {watch.length > 0 && (
         <section className="section">
           <div className="section-header">
-            <h2>À surveiller</h2>
+            <h2>Alertes</h2>
           </div>
           <ul className="list">
             {watch.map((a, i) => {
@@ -246,14 +250,13 @@ export function Current() {
               </li>
             ))}
           </ul>
-          <p className="hint">Repérés sur tes 4 derniers mois : même commerçant, même montant, une fois par mois.</p>
         </section>
       )}
 
       {current.earnedCents > 0 && (
         <section className="section">
           <div className="section-header">
-            <h2>Argent gagné</h2>
+            <h2>Revenus</h2>
           </div>
           <ul className="list">
             {INCOME_KINDS.filter((k) => current.earnedByKind[k] > 0 || previous.earnedByKind[k] > 0).map((k) => (
@@ -262,7 +265,7 @@ export function Current() {
                   <span className="list-row-title" style={{ display: "block" }}>
                     {INCOME_LABEL[k]}
                   </span>
-                  <span className="list-row-sub">Le mois dernier : {formatEuros(previous.earnedByKind[k])}</span>
+                  <span className="list-row-sub">mois dernier {formatEuros(previous.earnedByKind[k])}</span>
                 </span>
                 <span className="list-row-value num positive">+{formatEuros(current.earnedByKind[k])}</span>
               </li>
@@ -277,10 +280,7 @@ export function Current() {
             <h2>Hors budget</h2>
           </div>
           <Movements items={oneOffLines} empty={null} initialCount={5} />
-          <p className="hint">
-            Un prêt, un don, une grosse rentrée ou un achat ponctuel : ni dans tes revenus, ni dans tes dépenses, ni dans tes moyennes. Appuie sur une ligne pour la remettre dans
-            le budget, ou sur n'importe quel mouvement pour l'en sortir.
-          </p>
+          <p className="hint">Toucher un mouvement : dedans ou hors budget.</p>
         </section>
       )}
 
@@ -309,10 +309,10 @@ export function Current() {
         <div className="section-header">
           <h2>Mouvements du mois</h2>
           <button className="link" onClick={() => navigate({ tab: "finance", path: ["depenses"] })}>
-            Dans le temps
+            Historique
           </button>
         </div>
-        <Movements items={current.transactions} empty={<p className="empty">Rien depuis la paie.</p>} />
+        <Movements items={current.transactions} empty={<p className="empty">Aucun mouvement</p>} />
       </section>
 
       <section className="section">

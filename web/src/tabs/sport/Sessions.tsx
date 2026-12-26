@@ -62,7 +62,7 @@ export function Sessions() {
       })}
       {list.length === 0 && (
         <div className="card">
-          <p className="empty">Aucune séance pour l'instant.</p>
+          <p className="empty">Aucune séance</p>
         </div>
       )}
       {shown < list.length && (

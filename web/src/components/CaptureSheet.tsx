@@ -12,8 +12,8 @@ const ACTIONS: { step: Exclude<Step, "menu"> | "import"; label: string; hint: st
   { step: "expense", label: "Dépense", hint: "Argent qui sort", icon: ArrowUpRight, tone: "out" },
   { step: "income", label: "Entrée d'argent", hint: "Salaire, remboursement, aide…", icon: ArrowDownLeft, tone: "income" },
   { step: "import", label: "Importer un fichier", hint: "Relevé bancaire, Bitstack, Revolut", icon: FileArrowUp, tone: "essentiel" },
-  { step: "task", label: "Tâche", hint: "Une chose à faire aujourd'hui", icon: CheckSquare, tone: "essentiel" },
-  { step: "dream", label: "Rêve", hint: "Au réveil, avant qu'il s'efface", icon: MoonStars, tone: "dream" },
+  { step: "task", label: "Tâche", hint: "À faire aujourd'hui", icon: CheckSquare, tone: "essentiel" },
+  { step: "dream", label: "Rêve", hint: "Au réveil", icon: MoonStars, tone: "dream" },
   { step: "note", label: "Note", hint: "Une idée, une pensée", icon: NotePencil, tone: "note" },
 ];
 
@@ -76,10 +76,10 @@ export function CaptureSheet({
     try {
       if (step === "expense") {
         await addTransaction({ amountCents: -cents, label: label.trim(), necessity });
-        toast.success(`Dépense de ${formatEuros(cents)} enregistrée`);
+        toast.success(`−${formatEuros(cents)} enregistré`);
       } else if (step === "income") {
         await addTransaction({ amountCents: cents, label: label.trim(), necessity: null });
-        toast.success(`Entrée de ${formatEuros(cents)} enregistrée`);
+        toast.success(`+${formatEuros(cents)} enregistré`);
       } else if (step === "task") {
         await addTask(text.trim());
         toast.success("Tâche ajoutée");
@@ -89,7 +89,7 @@ export function CaptureSheet({
       }
       onOpenChange(false);
     } catch {
-      toast.error("L'enregistrement a échoué. Vérifie ta connexion et réessaie.");
+      toast.error("Échec de l'enregistrement");
     } finally {
       setSaving(false);
     }
@@ -115,7 +115,7 @@ export function CaptureSheet({
             </Drawer.Title>
             <Drawer.Close type="button">Annuler</Drawer.Close>
           </div>
-          <Drawer.Description className="sr-only">Ajoute une dépense, une entrée d'argent, un fichier à importer, une tâche, un rêve ou une note.</Drawer.Description>
+          <Drawer.Description className="sr-only">Dépense, entrée, import, tâche, rêve ou note.</Drawer.Description>
 
           {step === "menu" ? (
             <ul className="list action-list">
@@ -155,13 +155,7 @@ export function CaptureSheet({
                       €
                     </span>
                   </label>
-                  <input
-                    className="field"
-                    placeholder={step === "income" ? "D'où vient cet argent ?" : "Pour quoi ?"}
-                    aria-label="Libellé"
-                    value={label}
-                    onChange={(e) => setLabel(e.target.value)}
-                  />
+                  <input className="field" placeholder={step === "income" ? "Source" : "Pour quoi"} aria-label="Libellé" value={label} onChange={(e) => setLabel(e.target.value)} />
                   {step === "expense" && (
                     <div className="chips" role="group" aria-label="Catégorie">
                       {NECESSITIES.map((n) => (

@@ -55,10 +55,17 @@ export function BalanceSheet({ account, open, onOpenChange }: { account: string 
             <Drawer.Description className="sr-only">Solde actuel du compte.</Drawer.Description>
             <label className="field-row" style={{ borderRadius: 14 }}>
               <span>Solde aujourd'hui</span>
-              <input inputMode="decimal" placeholder="0" autoFocus aria-label="Solde aujourd'hui, en euros" value={value} onChange={(e) => setValue(e.target.value.replace(/[^\d.,-]/g, ""))} />
+              <input
+                inputMode="decimal"
+                placeholder="0"
+                autoFocus
+                aria-label="Solde aujourd'hui, en euros"
+                value={value}
+                onChange={(e) => setValue(e.target.value.replace(/[^\d.,-]/g, ""))}
+              />
               <span className="secondary">€</span>
             </label>
-            <p className="hint">Celui affiché par ta banque. L'évolution mois par mois est recalculée à partir de tes opérations importées.</p>
+            <p className="hint">Solde de la banque. Historique recalculé depuis les opérations.</p>
             <button className="primary" disabled={!valid || saving}>
               {saving ? "Calcul…" : "Enregistrer le solde"}
             </button>

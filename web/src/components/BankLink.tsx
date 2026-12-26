@@ -38,11 +38,11 @@ export function BankLink() {
   }
 
   let sub: string;
-  if (!bank) sub = "Opérations et soldes chaque matin, sans relevé à importer";
-  else if (mustReconnect) sub = bank.lastError ?? "Le consentement a expiré";
+  if (!bank) sub = "Synchro chaque matin";
+  else if (mustReconnect) sub = bank.lastError ?? "Consentement expiré";
   else {
-    const last = bank.lastSyncedAt ? `À jour : ${formatWhen(bank.lastSyncedAt).toLowerCase()}` : "Première synchro en attente";
-    const ends = daysLeft < RENEW_DAYS ? `reconnecter d'ici ${daysLeft} j` : `encore ${daysLeft} j`;
+    const last = bank.lastSyncedAt ? `Synchro ${formatWhen(bank.lastSyncedAt).toLowerCase()}` : "Pas encore synchronisé";
+    const ends = daysLeft < RENEW_DAYS ? `reconnecter sous ${daysLeft} j` : `${daysLeft} j restants`;
     sub = bank.status === "error" && bank.lastError ? bank.lastError : `${last} · ${ends}`;
   }
 

@@ -13,11 +13,7 @@ export const PAYDAY = 27;
 const DAY = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Lines of the current account: bank lines filed under it, plus what you entered in the app. */
 export const inCurrentAccount = (t: Transaction) => !t.account || t.account === CURRENT_ACCOUNT;
@@ -463,8 +459,8 @@ export function alerts(transactions: Transaction[], recurring: Recurring[], run:
   if (run.leftCents !== null && run.leftCents < 0) {
     out.push({
       kind: "overdraft",
-      title: "Découvert probable avant la paie",
-      detail: `Il manquera environ ${euros(-run.leftCents)} après les prélèvements prévus. Un virement depuis le Livret A éviterait les commissions.`,
+      title: `Découvert prévu : −${euros(-run.leftCents)}`,
+      detail: "Virer depuis le Livret A avant la paie",
       cents: run.leftCents,
     });
   }
@@ -494,8 +490,8 @@ export function alerts(transactions: Transaction[], recurring: Recurring[], run:
     }
     out.push({
       kind: "fees",
-      title: `${euros(totalFees)} de frais bancaires en 12 mois`,
-      detail: `${parts.join(" · ")}. Les commissions viennent souvent d'un découvert, les petits frais de paiements à l'étranger ou en dollars.`,
+      title: `Frais bancaires 12 mois : ${euros(totalFees)}`,
+      detail: parts.join(" · "),
       cents: -totalFees,
     });
   }
@@ -510,8 +506,8 @@ export function alerts(transactions: Transaction[], recurring: Recurring[], run:
       seen.add(a.id).add(b.id);
       out.push({
         kind: "duplicate",
-        title: `Payé deux fois ? ${a.merchant || a.label}`,
-        detail: `${euros(-a.amountCents)} débités le ${shortDate.format(a.date)} et le ${shortDate.format(b.date)}`,
+        title: `Doublon ? ${a.merchant || a.label}`,
+        detail: `${euros(-a.amountCents)} · ${shortDate.format(a.date)} et ${shortDate.format(b.date)}`,
         cents: a.amountCents,
       });
     }
@@ -520,8 +516,8 @@ export function alerts(transactions: Transaction[], recurring: Recurring[], run:
   for (const r of recurring.filter((r) => r.previousCents !== null)) {
     out.push({
       kind: "rising",
-      title: `${r.label} a augmenté`,
-      detail: `${euros(r.previousCents!)} → ${euros(r.amountCents)} par mois, soit ${euros((r.amountCents - r.previousCents!) * 12)} de plus par an.`,
+      title: `${r.label} en hausse`,
+      detail: `${euros(r.previousCents!)} → ${euros(r.amountCents)} /mois · +${euros((r.amountCents - r.previousCents!) * 12)} /an`,
       cents: -(r.amountCents - r.previousCents!),
     });
   }

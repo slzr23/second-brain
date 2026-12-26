@@ -19,10 +19,10 @@ export function AgendaSheet({ open, onOpenChange }: { open: boolean; onOpenChang
     setSaving(true);
     try {
       const today = await linkAgenda(url.trim());
-      toast.success(today ? `Agenda relié : ${today} événement${today > 1 ? "s" : ""} aujourd'hui` : "Agenda relié : rien de prévu aujourd'hui");
+      toast.success(`Agenda relié · ${today} événement${today > 1 ? "s" : ""} aujourd'hui`);
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : "Impossible de lire cet agenda.");
+      toast.error(error instanceof Error && error.message ? error.message : "Agenda illisible");
     } finally {
       setSaving(false);
     }
@@ -45,7 +45,7 @@ export function AgendaSheet({ open, onOpenChange }: { open: boolean; onOpenChang
           {agendaLinked ? (
             <div>
               <p className="hint" style={{ marginTop: 0 }}>
-                Ton agenda est relié. Le programme du jour se met à jour tout seul.
+                Agenda relié.
               </p>
               <button
                 className="primary danger"
@@ -61,9 +61,9 @@ export function AgendaSheet({ open, onOpenChange }: { open: boolean; onOpenChang
           ) : (
             <form onSubmit={submit}>
               <ol className="hint steps">
-                <li>Dans Google Agenda sur ordinateur : Paramètres, puis ton agenda.</li>
-                <li>Section « Intégrer l'agenda » : copie l'adresse secrète au format iCal.</li>
-                <li>Colle-la ici. Elle reste sur le serveur, l'app ne la relit jamais.</li>
+                <li>Google Agenda (ordinateur) › Paramètres › ton agenda</li>
+                <li>« Intégrer l'agenda » › copier l'adresse secrète au format iCal</li>
+                <li>La coller ici (gardée côté serveur)</li>
               </ol>
               <input
                 className="field"

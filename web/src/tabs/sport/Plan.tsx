@@ -85,7 +85,7 @@ export function PlanTrend() {
   return (
     <section className="section">
       <div className="section-header">
-        <h2>Respect du plan</h2>
+        <h2>Plan</h2>
         <span className="secondary">28 jours</span>
       </div>
       <div className="card">
@@ -96,13 +96,13 @@ export function PlanTrend() {
             </p>
             <p className="secondary" style={{ fontSize: 15, marginTop: 4 }}>
               {a.score === null
-                ? "Pas encore de séance notée."
+                ? "Aucune séance notée"
                 : a.weakest
-                  ? `Ce qui te coûte le plus : ${a.weakest.name === "FC" ? "la FC trop haute" : a.weakest.name.toLowerCase()} (${a.weakest.value.toLocaleString("fr-FR")}/10).`
-                  : `Note moyenne sur ${a.scored} séance${a.scored > 1 ? "s" : ""}, sans point faible net.`}
+                  ? `Point faible : ${a.weakest.name === "FC" ? "FC haute" : a.weakest.name.toLowerCase()} (${a.weakest.value.toLocaleString("fr-FR")}/10)`
+                  : `Moyenne de ${a.scored} séance${a.scored > 1 ? "s" : ""}`}
             </p>
           </div>
-          {a.score !== null && <Ring progress={a.score / 10} text={a.score.toLocaleString("fr-FR")} label={`Note moyenne : ${a.score} sur 10`} />}
+          {a.score !== null && <Ring progress={a.score / 10} text={a.score.toLocaleString("fr-FR")} label={`Note moyenne ${a.score}/10`} />}
         </div>
       </div>
     </section>
@@ -171,7 +171,7 @@ export function ScoreCard({ a, match }: { a: Activity; match: Match }) {
   if (match.partOf)
     return (
       <p className="hint" style={{ margin: "0 4px 12px" }}>
-        Suite de ta séance du jour : comptée avec elle.
+        Suite de la séance du jour
       </p>
     );
   if (target.kind === "race") return null;

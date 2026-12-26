@@ -42,13 +42,13 @@ export function Spending() {
         </div>
       </section>
 
-      {expenses.length > 0 && <Split expenses={expenses} title={`Essentiel ou pas, depuis la paie`} />}
+      {expenses.length > 0 && <Split expenses={expenses} title={`Essentiel / social / superflu`} />}
 
       <section className="section">
         <div className="section-header">
           <h2>Tous les mouvements</h2>
         </div>
-        <Movements items={transactions} empty={<p className="empty">Aucun mouvement. Ajoute une dépense avec le bouton +, ou importe un relevé.</p>} />
+        <Movements items={transactions} empty={<p className="empty">Aucun mouvement</p>} />
       </section>
     </>
   );

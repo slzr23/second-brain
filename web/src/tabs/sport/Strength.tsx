@@ -211,11 +211,7 @@ function Before({ session, onStart, onClose }: { session: GuidedSession; onStart
         <div className="card" style={{ marginTop: 16 }}>
           <Scale label="Une gêne aujourd'hui ?" value={pain} onChange={setPain} tone="var(--orange)" />
         </div>
-        {gentle && (
-          <p className="hint warn">
-            Au-dessus de {PAIN_LIMIT}/10, fais plutôt le renfo doux : un seul exercice tenu, sans choc. Si la gêne dure, montre-la à un médecin ou un kiné.
-          </p>
-        )}
+        {gentle && <p className="hint warn">Gêne au-dessus de {PAIN_LIMIT}/10 : renfo doux à la place. Si elle dure, médecin ou kiné.</p>}
       </div>
       <footer className="player-foot">
         {gentle ? (
@@ -399,12 +395,12 @@ function Player({ progress, onChange, onClose, onEnd }: { progress: Progress; on
       // The session is safe: sending goes on in the background.
       toast.promise(sendToStrava(id), {
         loading: "Envoi sur Strava…",
-        success: `${session.name} envoyé sur Strava`,
-        error: (e: Error) => `Enregistré ici, pas sur Strava : ${e.message}. Réessaie depuis la séance.`,
+        success: `${session.name} envoyé`,
+        error: (e: Error) => `Enregistré, non envoyé : ${e.message}. Réessayer depuis la séance.`,
       });
     } catch (e) {
       setSaving(false);
-      toast.error(`Non enregistré : ${(e as Error).message}. Ta séance est gardée, réessaie.`);
+      toast.error(`Non enregistré : ${(e as Error).message}. Séance gardée, réessayer.`);
     }
   };
 
@@ -434,7 +430,7 @@ function Player({ progress, onChange, onClose, onEnd }: { progress: Progress; on
       <Screen>
         {head}
         <div className="player-body">
-          <p className="player-title">{progress.sets.length ? "Séance terminée" : "Rien de fait pour l'instant"}</p>
+          <p className="player-title">{progress.sets.length ? "Séance terminée" : "Rien de fait"}</p>
           <p className="secondary" style={{ marginBottom: 16 }}>
             {formatDuration((Date.now() - progress.start) / 1000)} · {progress.sets.length} séries
           </p>

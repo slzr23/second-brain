@@ -554,19 +554,19 @@ export function readiness(activities: Activity[], health: HealthDay[], h: Heart,
     const text = `Nuit de ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
     const poor = min < 6 * 60 || (nights.length >= 5 && min < mean(nights) - 75);
     if (poor) strain += min < 5 * 60 ? 2 : 1;
-    reasons.push({ text: poor ? `${text}, courte` : text, good: !poor });
+    reasons.push({ text: poor ? `${text} · courte` : text, good: !poor });
   }
   const rests = past.flatMap((d) => (d.restingHr ? [d.restingHr] : []));
   if (today.restingHr && rests.length >= 5) {
     const gap = Math.round(today.restingHr - mean(rests));
     if (gap >= 5) strain += 2;
     else if (gap >= 3) strain += 1;
-    reasons.push({ text: gap >= 3 ? `FC au repos ${today.restingHr}, ${gap} de plus que d'habitude` : `FC au repos normale (${today.restingHr})`, good: gap < 3 });
+    reasons.push({ text: gap >= 3 ? `FC repos ${today.restingHr} (+${gap})` : `FC repos ${today.restingHr}`, good: gap < 3 });
   }
   const balance = loadBalance(activities, h, now);
   if (balance && balance.state !== "low" && balance.state !== "ok") {
     strain += balance.state === "risk" ? 2 : 1;
-    reasons.push({ text: `Charge ${Math.round((balance.ratio - 1) * 100)} % au-dessus de ton habitude`, good: false });
+    reasons.push({ text: `Charge +${Math.round((balance.ratio - 1) * 100)} %`, good: false });
   }
   const yesterday = dayKey(addDays(now, -1));
   if (activities.some((a) => dayKey(a.date) === yesterday && ["race", "intervals", "tempo", "long"].includes(kindOf(a, h)))) {
@@ -574,7 +574,7 @@ export function readiness(activities: Activity[], health: HealthDay[], h: Heart,
     reasons.push({ text: "Grosse séance hier", good: false });
   }
   const level = strain === 0 ? "go" : strain <= 2 ? "easy" : "rest";
-  return { level, title: { go: "Prêt pour une grosse séance", easy: "Plutôt une séance facile", rest: "Mieux vaut récupérer" }[level], reasons };
+  return { level, title: { go: "Prêt : séance dure possible", easy: "Séance facile", rest: "Récupérer" }[level], reasons };
 }
 
 /* ------------------------------ One session ------------------------------ */
@@ -656,13 +656,12 @@ export function findings(a: Activity, activities: Activity[], health: HealthDay[
     const spread = Math.max(...paces) - Math.min(...paces);
     // GPS is off by several seconds per km over short repetitions.
     const margin = reps[0].s < 150 ? 10 : 6;
-    if (spread <= margin) out.push({ tone: "good", text: `Répétitions très régulières : ${Math.round(spread)} s/km entre la plus rapide et la plus lente.` });
-    else if (fade > margin)
-      out.push({ tone: "warn", text: `Tu finis ${seconds(fade)} plus lent que tu n'as commencé (${formatPace(first)} → ${formatPace(last)}). Pars un peu moins vite.` });
-    else if (fade < -margin) out.push({ tone: "good", text: `Tu accélères jusqu'au bout : ${seconds(fade)} de mieux à la fin qu'au début.` });
-    else out.push({ tone: "info", text: `Allures irrégulières : ${Math.round(spread)} s/km d'écart entre tes répétitions.` });
+    if (spread <= margin) out.push({ tone: "good", text: `Répétitions régulières : ${Math.round(spread)} s/km d'écart` });
+    else if (fade > margin) out.push({ tone: "warn", text: `Fin ${seconds(fade)} plus lente (${formatPace(first)} → ${formatPace(last)})` });
+    else if (fade < -margin) out.push({ tone: "good", text: `Fin ${seconds(fade)} plus rapide` });
+    else out.push({ tone: "info", text: `Allures irrégulières : ${Math.round(spread)} s/km d'écart` });
     const warmUp = reps[0].endS - reps[0].s;
-    if (warmUp < 9 * 60) out.push({ tone: "warn", text: `Échauffement court (${Math.round(warmUp / 60)} min). Vise au moins 10 min avant une séance rapide.` });
+    if (warmUp < 9 * 60) out.push({ tone: "warn", text: `Échauffement ${Math.round(warmUp / 60)} min (10 min mini)` });
   }
 
   const pace = paceAtReference(a, h);
@@ -670,8 +669,8 @@ export function findings(a: Activity, activities: Activity[], health: HealthDay[
     const before = activities.filter((b) => b.date < a.date && a.date.getTime() - b.date.getTime() <= 35 * DAY).flatMap((b) => paceAtReference(b, h) ?? []);
     if (before.length >= 3) {
       const gap = pace - median(before);
-      if (Math.abs(gap) < 6) out.push({ tone: "info", text: `Même niveau que tes ${before.length} derniers footings à FC égale.` });
-      else out.push({ tone: gap < 0 ? "good" : "warn", text: `À FC égale, ${seconds(gap)} plus ${gap < 0 ? "rapide" : "lent"} que tes ${before.length} derniers footings.` });
+      if (Math.abs(gap) < 6) out.push({ tone: "info", text: `Comme les ${before.length} derniers footings à FC égale` });
+      else out.push({ tone: gap < 0 ? "good" : "warn", text: `${seconds(gap)} plus ${gap < 0 ? "rapide" : "lent"} que les ${before.length} derniers footings à FC égale` });
     }
   }
 
@@ -679,18 +678,17 @@ export function findings(a: Activity, activities: Activity[], health: HealthDay[
   if ((kind === "easy" || kind === "long") && zones) {
     const above = (zones[2] + zones[3] + zones[4]) / zones.reduce((x, y) => x + y, 0);
     const top = zoneBounds(h)[2];
-    if (above > 0.2)
-      out.push({ tone: "warn", text: `${Math.round(above * 100)} % du temps au-dessus de ta zone d'endurance (${top} bpm). Ralentis pour que ce soit vraiment facile.` });
-    else out.push({ tone: "good", text: `Bien resté en endurance : ${Math.round((1 - above) * 100)} % du temps sous ${top} bpm.` });
+    if (above > 0.2) out.push({ tone: "warn", text: `${Math.round(above * 100)} % du temps au-dessus de ${top} bpm` });
+    else out.push({ tone: "good", text: `${Math.round((1 - above) * 100)} % du temps sous ${top} bpm` });
   }
   if ((kind === "easy" || kind === "long" || kind === "steady") && a.driftPct !== null) {
     // Shorter runs drift more by chance.
     if (a.driftPct > (a.durationS >= 45 * 60 ? 5 : 8))
       out.push({
         tone: "warn",
-        text: `Ton cœur dérive de ${a.driftPct.toLocaleString("fr-FR")} % en deuxième moitié${(a.temperatureC ?? 0) >= 20 ? ", la chaleur y est pour quelque chose" : " : fatigue ou départ trop rapide"}.`,
+        text: `Dérive FC ${a.driftPct.toLocaleString("fr-FR")} % en 2e moitié${(a.temperatureC ?? 0) >= 20 ? " (chaleur)" : " (fatigue ou départ rapide)"}`,
       });
-    else if (a.durationS >= 45 * 60) out.push({ tone: "good", text: `Cœur stable jusqu'au bout (dérive de ${Math.max(0, a.driftPct).toLocaleString("fr-FR")} %).` });
+    else if (a.durationS >= 45 * 60) out.push({ tone: "good", text: `FC stable (dérive ${Math.max(0, a.driftPct).toLocaleString("fr-FR")} %)` });
   }
 
   const twin = kind === "intervals" ? similarSessions(a, activities, h, 1)[0] : undefined;
@@ -699,21 +697,19 @@ export function findings(a: Activity, activities: Activity[], health: HealthDay[
   if (mine && theirs && mine.hr && theirs.hr && reps.length && reps[0].s >= 150) {
     const gap = mine.pace - theirs.pace;
     const beats = mine.hr - theirs.hr;
-    if (gap <= -4 && beats <= 2)
-      out.push({ tone: "good", text: `${seconds(gap)} plus rapide que la dernière séance du genre, sans forcer plus (${beats > 0 ? "+" : ""}${beats} bpm).` });
-    else if (gap >= 4 && beats >= -2) out.push({ tone: "warn", text: `${seconds(gap)} plus lent que la dernière séance du genre pour le même effort.` });
+    if (gap <= -4 && beats <= 2) out.push({ tone: "good", text: `${seconds(gap)} plus rapide que la dernière du genre (${beats > 0 ? "+" : ""}${beats} bpm)` });
+    else if (gap >= 4 && beats >= -2) out.push({ tone: "warn", text: `${seconds(gap)} plus lent que la dernière du genre` });
   }
 
   const morning = health.find((d) => d.day === dayKey(a.date));
   if (morning?.sleep && morning.sleep.asleepMin < 6 * 60) {
     out.push({
       tone: "info",
-      text: `Courte nuit avant (${Math.floor(morning.sleep.asleepMin / 60)} h ${String(morning.sleep.asleepMin % 60).padStart(2, "0")}) : à garder en tête en lisant ces chiffres.`,
+      text: `Nuit courte avant : ${Math.floor(morning.sleep.asleepMin / 60)} h ${String(morning.sleep.asleepMin % 60).padStart(2, "0")}`,
     });
   }
   const balance = loadBalance(activities, h, new Date(a.date.getTime() + 1));
-  if (balance?.state === "risk")
-    out.push({ tone: "warn", text: `Avec cette séance, ta semaine pèse ${Math.round((balance.ratio - 1) * 100)} % de plus que d'habitude. Prévois du repos.` });
+  if (balance?.state === "risk") out.push({ tone: "warn", text: `Semaine +${Math.round((balance.ratio - 1) * 100)} % vs habitude : repos` });
   return out;
 }
 

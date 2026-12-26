@@ -41,27 +41,27 @@ function Progression() {
   return (
     <section className="section" style={{ marginTop: 0 }}>
       <div className="section-header">
-        <h2>Progression</h2>
+        <h2>Allure</h2>
       </div>
       <div className="card">
         {trend && points.length > 1 ? (
           <>
-            <p className="card-title">Allure en footing, ramenée à {trend.hr} bpm</p>
+            <p className="card-title">Footing à {trend.hr} bpm</p>
             <p className="hero-value num">
               {formatPace(trend.now)}
               <span className="unit">/km</span>
             </p>
             <PaceVerdict diff={trend.diff} />
             <PaceChart points={points} />
-            <p className="hint" style={{ margin: "10px 0 0" }}>
-              Plus la courbe monte, plus tu cours vite à effort égal. Un point par footing.
-              {trend.tempDiff !== null && trend.diff !== null && Math.abs(trend.tempDiff) >= 5
-                ? ` Il fait ${Math.abs(trend.tempDiff)} °C de ${trend.tempDiff < 0 ? "moins qu'avant, ce qui aide aussi" : "plus qu'avant, ce qui ralentit"}.`
-                : ""}
-            </p>
+            {trend.tempDiff !== null && trend.diff !== null && Math.abs(trend.tempDiff) >= 5 && (
+              <p className="hint" style={{ margin: "10px 0 0" }}>
+                {trend.tempDiff < 0 ? "−" : "+"}
+                {Math.abs(trend.tempDiff)} °C vs avant
+              </p>
+            )}
           </>
         ) : (
-          <p className="empty">Il faut quelques footings avec la fréquence cardiaque pour tracer ta progression.</p>
+          <p className="empty">Pas assez de footings avec FC.</p>
         )}
         <MonthCard bare />
       </div>
@@ -120,7 +120,7 @@ function Volume() {
         <VolumeBars data={data} />
         {measure === "load" && (
           <p className="hint" style={{ margin: "10px 0 0" }}>
-            La charge pèse chaque minute selon ta fréquence cardiaque : environ 60 pour un footing de 45 min, 120 pour un 10 km de course.
+            Charge : 60 ≈ footing 45 min · 120 ≈ 10 km.
           </p>
         )}
       </div>
@@ -129,10 +129,10 @@ function Volume() {
 }
 
 const BALANCE = {
-  low: { title: "Semaine légère", text: "Bien pour récupérer. Si ça dure, tu perds un peu de forme." },
-  ok: { title: "Charge bien dosée", text: "Tu restes proche de ton habitude : c'est là qu'on progresse sans se blesser." },
-  high: { title: "Tu montes en charge", text: "Plus que ton habitude récente. Garde la semaine prochaine au même niveau." },
-  risk: { title: "Trop, trop vite", text: "Bien plus que ton habitude, et une de tes plus grosses semaines. Allège les prochains jours." },
+  low: "Légère",
+  ok: "Normale",
+  high: "En hausse",
+  risk: "Trop haute · alléger",
 } as const;
 
 function Load() {
@@ -145,34 +145,34 @@ function Load() {
   return (
     <section className="section">
       <div className="section-header">
-        <h2>Équilibre</h2>
+        <h2>Charge</h2>
         <span className="secondary">28 jours</span>
       </div>
       <div className="card">
         {balance && (
           <>
-            <p className="card-title">Tes 7 derniers jours</p>
-            <p className="shape-title">{BALANCE[balance.state].title}</p>
-            <div className="gauge" role="img" aria-label={`Charge des 7 derniers jours : ${Math.round(balance.ratio * 100)} % de ton habitude`}>
+            <p className="card-title">7 jours</p>
+            <p className="shape-title">{BALANCE[balance.state]}</p>
+            <div className="gauge" role="img" aria-label={`Charge 7 jours : ${Math.round(balance.ratio * 100)} % de l'habitude`}>
               <i className="gauge-ok" />
               <b style={{ left: `${Math.min(100, (balance.ratio / 2) * 100)}%` }} />
             </div>
             <div className="gauge-labels" aria-hidden>
               <span>légère</span>
-              <span>habituelle</span>
+              <span>normale</span>
               <span>double</span>
             </div>
           </>
         )}
         {mix && (
           <div className={balance ? "divided" : undefined}>
-            <p className="card-title">Répartition de tes courses</p>
+            <p className="card-title">Zones</p>
             <p className="shape-title">{Math.round(mix.easy * 100)} % en endurance</p>
             <div className="stack" role="img" aria-label={mix.zones.map((s, i) => `Z${i + 1} ${Math.round((s / mix.total) * 100)} %`).join(", ")}>
               {mix.zones.map((s, i) => s > 0 && <span key={i} className={`z${i + 1}`} style={{ flexGrow: s / mix.total }} />)}
             </div>
             <p className="secondary" style={{ fontSize: 15, marginTop: 8 }}>
-              {mix.easy >= 0.75 ? "Proche des 80 % d'endurance souvent conseillés." : `Vise plutôt 80 % : tes footings montent souvent au-dessus de ${bounds[2]} bpm.`}
+              Cible 80 %{mix.easy < 0.75 && ` · footings sous ${bounds[2]} bpm`}
             </p>
             <details className="instructions">
               <summary>Temps par zone</summary>
@@ -207,7 +207,7 @@ function Races() {
   return (
     <section className="section">
       <div className="section-header">
-        <h2>Objectif et chronos</h2>
+        <h2>Course</h2>
         <button className="link" onClick={() => navigate({ tab: "sport", path: ["profil"] })}>
           {goal ? "Modifier" : "Mon profil"}
         </button>
@@ -215,30 +215,26 @@ function Races() {
       {goal && days >= 0 ? (
         <div className="card">
           <p className="card-title">
-            {goal.name} · {days === 0 ? "aujourd'hui" : `dans ${days} jours`}
+            {goal.name} · {days === 0 ? "aujourd'hui" : `J-${days}`}
           </p>
           {expected && margin !== null ? (
             <>
               <p className="hero-value num">{formatClock(expected.s)}</p>
               <p className={`verdict ${margin >= 0 ? "good" : "bad"}`}>
-                {margin >= 0 ? `${formatClock(margin)} sous ton objectif` : `${formatClock(-margin)} de trop pour ton objectif`} <span>de {formatClock(goal.targetS)}</span>
+                {margin >= 0 ? `−${formatClock(margin)}` : `+${formatClock(-margin)}`} <span>objectif {formatClock(goal.targetS)}</span>
               </p>
               <p className="hint" style={{ margin: "8px 0 0" }}>
-                Estimé depuis ton {DISTANCE_LABEL[expected.from.distance].toLowerCase()} en {formatClock(expected.from.s)} (
-                {expected.from.official ? "temps officiel" : "temps de la montre"}), si tu fais les sorties longues qui vont avec. Allure à tenir :{" "}
-                {formatPace(goal.targetS / (DISTANCES[goal.distance] / 1000))} /km.
+                Base {DISTANCE_LABEL[expected.from.distance].toLowerCase()} {formatClock(expected.from.s)} ({expected.from.official ? "officiel" : "montre"}) ·{" "}
+                {formatPace(goal.targetS / (DISTANCES[goal.distance] / 1000))} /km
               </p>
             </>
           ) : (
-            <p className="empty">Il me faut un 5 km ou un 10 km récent pour estimer ton chrono.</p>
+            <p className="empty">Pas de 5 ou 10 km récent.</p>
           )}
         </div>
       ) : (
         <button className="card tap-card" onClick={() => navigate({ tab: "sport", path: ["profil"] })}>
-          <p className="shape-title">Ajoute ta prochaine course</p>
-          <p className="secondary" style={{ fontSize: 15 }}>
-            Je te dirai si tu es dans les temps, d'après tes chronos récents.
-          </p>
+          <p className="shape-title">Ajouter une course</p>
         </button>
       )}
       {efforts.length > 0 && (
@@ -268,102 +264,66 @@ function Races() {
           })}
         </ul>
       )}
-      <p className="hint">
-        Meilleurs temps des 5 derniers mois. « Possible » vient de tes autres distances. Écris « Officiel 42:10 » dans la description Strava d'une course pour que l'app préfère ce
-        temps à celui de la montre.
-      </p>
+      <p className="hint">« Officiel 42:10 » dans la description Strava remplace le temps montre.</p>
     </section>
   );
 }
 
-const minutes = (m: number) => `${Math.round(Math.abs(m))} min`;
+const signed = (n: number, digits = 0) => `${n < 0 ? "−" : "+"}${Math.abs(n).toLocaleString("fr-FR", { maximumFractionDigits: digits })}`;
 
+/** What the body says about training. A link with no clear effect is not shown at all. */
 function Health() {
   const { activities, health } = useData();
   const h = useHeart();
   const links = useMemo(() => healthLinks(activities, health, h), [activities, health, h]);
   const rest = useMemo(() => restingTrend(health), [health]);
-  const line = (c: Comparison | null, clear: (c: Comparison) => string, none: string) => (c ? (c.clear ? clear(c) : none) : null);
+  const line = (c: Comparison | null, clear: (c: Comparison) => string) => (c?.clear ? clear(c) : null);
   const rows: { icon: Icon; tone: string; title: string | null; sub: string }[] = [
     {
       icon: Heartbeat,
       tone: "var(--red)",
-      title: rest
-        ? Math.abs(rest.diff) < 2
-          ? `FC au repos stable, à ${rest.now} bpm`
-          : `FC au repos à ${rest.now} bpm, ${Math.abs(rest.diff)} de ${rest.diff < 0 ? "moins" : "plus"} que d'habitude`
-        : null,
-      sub: rest
-        ? rest.diff >= 3
-          ? "Signe de fatigue ou de maladie qui couve."
-          : rest.diff <= -2
-            ? "Bon signe : tu récupères ou tu progresses."
-            : "Comparé aux 4 semaines d'avant."
-        : "FC au repos, sur 7 jours",
+      title: rest ? (Math.abs(rest.diff) < 2 ? `FC repos ${rest.now} bpm` : `FC repos ${rest.now} bpm (${signed(rest.diff)})`) : null,
+      sub: rest ? (rest.diff >= 3 ? "Fatigue possible" : rest.diff <= -2 ? "Récupération en hausse" : "Stable sur 4 semaines") : "",
     },
     {
       icon: Moon,
       tone: "var(--indigo)",
-      title: line(
-        links.sleepOnPace,
-        (c) => `Après 7 h de sommeil, tu cours ${Math.round(Math.abs(c.diff))} s/km plus ${c.diff < 0 ? "vite" : "lentement"} à FC égale`,
-        "Ton sommeil ne change pas nettement ton allure",
-      ),
-      sub: links.sleepOnPace
-        ? `${links.sleepOnPace.nA} footings après une bonne nuit, ${links.sleepOnPace.nB} après une courte`
-        : `Sommeil et allure : ${links.matchedRuns} footing${links.matchedRuns > 1 ? "s" : ""} avec la nuit d'avant`,
+      title: line(links.sleepOnPace, (c) => `Nuit de 7 h+ : ${Math.round(Math.abs(c.diff))} s/km ${c.diff < 0 ? "plus vite" : "plus lent"}`),
+      sub: links.sleepOnPace ? `${links.sleepOnPace.nA} bonnes nuits · ${links.sleepOnPace.nB} courtes` : "",
     },
     {
       icon: Bed,
       tone: "var(--blue)",
-      title: line(
-        links.eveningOnSleep,
-        (c) => `Une séance finie après 20 h te coûte ${c.diff < 0 ? `${minutes(c.diff)} de sommeil` : "rien : tu dors même plus"}`,
-        "Courir le soir ne change pas nettement ton sommeil",
-      ),
-      sub: links.eveningOnSleep
-        ? `${links.eveningOnSleep.nA} nuits après une séance du soir, ${links.eveningOnSleep.nB} autres`
-        : `Séances du soir et sommeil : ${links.nights} nuit${links.nights > 1 ? "s" : ""}`,
+      title: line(links.eveningOnSleep, (c) => `Séance après 20 h : ${signed(Math.round(c.diff))} min de sommeil`),
+      sub: links.eveningOnSleep ? `${links.eveningOnSleep.nA} soirs · ${links.eveningOnSleep.nB} autres` : "",
     },
     {
       icon: BatteryCharging,
       tone: "var(--green)",
-      title: line(
-        links.loadOnRest,
-        (c) =>
-          `Le lendemain d'une grosse séance, ta FC au repos ${c.diff > 0 ? "monte" : "baisse"} de ${Math.abs(c.diff).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} bpm`,
-        "Tes grosses séances ne se voient pas nettement sur ta FC au repos du lendemain",
-      ),
-      sub: links.loadOnRest ? `${links.loadOnRest.nA} lendemains de grosse séance, ${links.loadOnRest.nB} autres matins` : "Récupération : FC au repos du lendemain",
+      title: line(links.loadOnRest, (c) => `Lendemain de grosse séance : FC repos ${signed(c.diff, 1)} bpm`),
+      sub: links.loadOnRest ? `${links.loadOnRest.nA} lendemains · ${links.loadOnRest.nB} autres` : "",
     },
   ];
   const known = rows.filter((r) => r.title);
-  const waiting = rows.filter((r) => !r.title);
+  if (!known.length) return null;
   return (
     <section className="section">
       <div className="section-header">
-        <h2>Santé et entraînement</h2>
+        <h2>Récupération</h2>
       </div>
-      {known.length > 0 && (
-        <ul className="list">
-          {known.slice(0, 4).map((r) => (
-            <li key={r.sub} className="list-row alert-row">
-              <span className="avatar" style={{ ["--tone" as string]: r.tone }} aria-hidden>
-                <r.icon size={20} weight="fill" />
-              </span>
-              <span className="list-row-body">
-                <span className="list-row-title">{r.title}</span>
-                <span className="list-row-sub">{r.sub}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {waiting.length > 0 && (
-        <p className="hint">
-          {waiting.length} lien{waiting.length > 1 ? "s" : ""} avec la santé en attente : il faut au moins 4 cas de chaque côté. Un écart n'est affiché que s'il est net.
-        </p>
-      )}
+      <ul className="list">
+        {known.map((r) => (
+          <li key={r.title} className="list-row alert-row">
+            <span className="avatar" style={{ ["--tone" as string]: r.tone }} aria-hidden>
+              <r.icon size={20} weight="fill" />
+            </span>
+            <span className="list-row-body">
+              <span className="list-row-title">{r.title}</span>
+              <span className="list-row-sub">{r.sub}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
