@@ -4,11 +4,23 @@ Cap : un **Jarvis**. Une app qui change la façon de s'organiser, produire, appr
 
 Dernière mise à jour : 26 décembre 2026
 
+## 🎯 Décisions du 26 décembre
+
+Ordre retenu :
+1. **Relance matin et soir** (sans IA)
+2. **Apprendre** : problème de code du jour (LeetCode/NeetCode), puis bibliothèque de lecture
+3. **Cerveau : Claude via serveur MCP**, dépôt séparé `cerveau`, lecture seule d'abord
+4. Finance par commerçant, capture voix, ajustement d'agenda
+
+Données exposables à Claude via MCP : tâches, notes, rêves ; sport et sommeil hors Strava ; finance **agrégée seulement** (totaux par catégorie, ni lignes ni commerçants). Le sport Strava passe par le connecteur de Claude.
+
+Les deux semaines d'usage de l'Accueil se font en parallèle, pas avant.
+
 ## 🙋 À faire de mon côté
 
 - [ ] Déployer : `git pull` puis `firebase deploy --only hosting,functions,firestore:rules`, rechargement forcé
 - [ ] Relier l'agenda (lien privé iCal, [docs/agenda.md](agenda.md)) : le programme du jour en dépend
-- [ ] **Deux semaines : ouvrir l'app chaque matin** (mobilité, rêve, tâches, programme). Noter ce qui manque ou gêne. Rien de nouveau avant ça
+- [ ] **Deux semaines : ouvrir l'app chaque matin** (mobilité, rêve, tâches, programme). Noter ce qui manque ou gêne, en parallèle des chantiers
 - [ ] Finance : supprimer les 3 lignes de test (« Test », « Test retour », « Mcdonald » à −1 €) et trier les 976 € « À classer »
 - [ ] Sport : importer le fichier des séances avec parcours et plan, remplir « Mon profil »
 - [ ] Sport : connecteur Google Agenda et deux paragraphes dans la routine Strava ([docs/sante.md](sante.md), partie 3)
@@ -50,7 +62,7 @@ Aujourd'hui l'app **capte** et **affiche**. Il manque la suite : croiser, relanc
 
 ### 5. Converser (voir « IA » plus bas)
 
-### Apprendre (à valider après les deux semaines)
+### Apprendre (priorité 2, décidé le 26 déc.)
 - [ ] Onglet *Apprendre* : problème de code du jour (LeetCode/NeetCode, série, difficulté, « fait sans IA ») ; bibliothèque de lecture (À lire, En cours, Lu, pages par jour, date de fin estimée)
 - [ ] Pensées : types de notes (Idée, À faire, Réflexion, Envie d'achat) depuis l'Action Button ; l'envie d'achat rejoint une liste dans Finance
 
@@ -75,7 +87,7 @@ Aujourd'hui l'app **capte** et **affiche**. Il manque la suite : croiser, relanc
 | **B. Agent local sur le mini PC** | Modèle local + mêmes outils, sur le serveur maison | Finance et santé restent chez moi, pas de coût | Modèles locaux plus faibles ; à monter et maintenir |
 | **C. API dans l'app, étroite** | Seulement pour le reste non classé (dépenses sans règle) | Simple, déjà codé (`classifyNow`) | Valeur faible une fois les règles par commerçant faites |
 
-**Recommandation.** Commencer par **A** dans un dépôt séparé (`cerveau`) : un MCP en lecture seule d'abord, deux outils (journée, finances du mois), puis écriture (tâche, note). **B** plus tard si je veux garder les données chez moi. **C** reste éteinte (`CLAUDE_SORT` off) tant que les règles par commerçant ne laissent pas un reste qui le justifie.
+**Choix retenu.** Commencer par **A** dans un dépôt séparé (`cerveau`) : un MCP en lecture seule d'abord, deux outils (journée, finances du mois), puis écriture (tâche, note). **B** plus tard si je veux garder les données chez moi. **C** reste éteinte (`CLAUDE_SORT` off) tant que les règles par commerçant ne laissent pas un reste qui le justifie.
 
 **Garde-fous.**
 - Lecture et écriture séparées, outils nommés, jamais l'accès brut à Firestore
@@ -83,7 +95,7 @@ Aujourd'hui l'app **capte** et **affiche**. Il manque la suite : croiser, relanc
 - URL d'agenda et jetons restent côté serveur, jamais dans le dépôt (public)
 - Ce que Claude écrit dans l'app est court, daté, marqué « proposé » et annulable
 
-**À décider.** Option A ou B pour commencer ; quelles données j'accepte d'exposer à Claude (finance : oui, non, agrégée ?).
+**Décidé le 26 déc.** Option A pour commencer ; finance agrégée seulement ; voir « Décisions ».
 
 ## 🧱 Bloqué ou à décider
 
